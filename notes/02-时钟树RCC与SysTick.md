@@ -102,3 +102,50 @@ HSE 外部晶振 (8 MHz) ──▶ PLL 锁相环 (×9 倍频) ──▶ SYSCLK �
 ### 第四层（总线与功耗层）：为什么要做成一棵“树”？
 - **不同外设“体质”不同**：CPU 和内存跑得快（72MHz，挂 **AHB**）；串口/定时器等外设没必要都跑 72MHz，分成高速 **APB2 (≤72MHz)** 和低速 **APB1 (≤36MHz)**，用**分频器**（本质是计数器，每收到 2 个脉冲才输出 1 个脉冲）把频率降下来。
 - **独立水龙头（时钟门控）**：CMOS 电路只有在电平翻转时才耗电。STM32 给每个外设都装了一个“水龙头开关”（寄存器 `RCC_APB2ENR` 等），默认全关。用谁才开谁（如 `__HAL_RCC_GPIOC_CLK_ENABLE()`），既省电又防误操作。
+
+---
+
+## 5. STM32F103 完整时钟树结构图与核心分支原理
+
+STM32F103 共有 **4 个独立时钟源**（2 高速 + 2 低速），通过 **多路选择器（MUX）**、**倍频器（PLL）** 和 **分频器（Prescaler）** 组成一棵完整的“时钟树”：
+
+```mermaid
+flowchart LR
+    HSI["HSI 内部RC<br/>8 MHz"] -->|÷2 = 4MHz| PLLSRC{"PLLSRC<br/>多路选择"}
+    HSI --> SW{"SW 系统时钟<br/>多路选择"}
+    HSE["HSE 外部晶振<br/>4~16 MHz (板载8MHz)"] -->|÷1 或 ÷2| PLLSRC
+    HSE --> SW
+    PLLSRC --> PLLMUL["PLLMUL 倍频器<br/>×2 ~ ×16"]
+    PLLMUL -->|最高 72MHz| SW
+
+    SW --> SYSCLK["SYSCLK<br/>72 MHz"]
+    SYSCLK --> AHB["AHB 预分频<br/>÷1 = 72 MHz (HCLK)"]
+
+    AHB --> CORE["Cortex-M3 内核 / 内存 / DMA<br/>72 MHz"]
+    AHB -->|÷8 或 ÷1| SYSTICK["SysTick 滴答定时器"]
+    AHB --> APB1["APB1 预分频 (≤36MHz)<br/>÷2 = 36 MHz (PCLK1)"]
+    AHB --> APB2["APB2 预分频 (≤72MHz)<br/>÷1 = 72 MHz (PCLK2)"]
+
+    APB1 --> APB1_P["APB1 外设<br/>USART2/3, I2C1/2, SPI2, CAN"]
+    APB1 -->|"若APB1分频≠1则×2"| TIM1_G["通用定时器 TIM2/3/4<br/>72 MHz!"]
+
+    APB2 --> APB2_P["APB2 外设<br/>GPIOA~C, USART1, SPI1, TIM1"]
+    APB2 -->|"÷6 = 12MHz (上限14MHz)"| ADC["ADC1 / ADC2"]
+
+    LSI["LSI 内部低速 40kHz"] --> IWDG["独立看门狗 IWDG"]
+    LSE["LSE 外部低速 32.768kHz"] --> RTC["实时时钟 RTC"]
+```
+
+### 时钟树上最容易踩坑的 4 个分支细节
+1. **4 大时钟源分工**：
+   - `HSE`（外部 8MHz 晶振）：高精度主时钟源，平时都用它倍频到 72MHz。
+   - `HSI`（内部 8MHz RC）：上电默认起步用；如果外部晶振坏了，CSS（时钟安全系统）会自动切回 HSI 保命。
+   - `LSE`（外部 32.768kHz 晶振）：专门给 **RTC 实时时钟** 用（因为 $2^{15} = 32768$，刚好 15 次二分频就是精准的 1 秒）。
+   - `LSI`（内部 ~40kHz RC）：专门给 **独立看门狗（IWDG）** 用，主时钟死机了它还能独立计时复位芯片。
+2. **定时器时钟 `×2` 的隐藏规则（面试 & 实战高频坑！）**：
+   - 虽然 `APB1` 总线是 **36 MHz**，但 STM32 硬件规定：**只要 APB 分频系数 ≠ 1（比如 APB1 设了 ÷2），喂给该总线上定时器的时钟会自动 ×2**！
+   - 所以 **TIM2 / TIM3 / TIM4 的实际输入时钟依然是 72 MHz**（不是 36 MHz！算 PWM 和定时周期时千万别算错）。
+3. **ADC 时钟上限 14 MHz**：
+   - `ADC` 挂在 `APB2 (72MHz)` 下，但 STM32F103 的 ADC 最高只能跑 **14 MHz**，所以必须经过 **÷6 分频 = 12 MHz**（或者 ÷8 = 9 MHz）。
+4. **USB 时钟必须精准 48 MHz**：
+   - 如果用到 USB，直接从 `PLL (72MHz)` 分出来一个 **÷1.5 分频**，刚好得到精准的 **48 MHz**。
