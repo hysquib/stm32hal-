@@ -26,7 +26,7 @@
 ## 2. 学习路线图与进度
 
 - [x] **00. 环境搭建与认知**：CubeMX + IDE 环境配置、[芯片基础与 HAL 库架构](./notes/00-芯片基础与HAL库架构.md)
-- [ ] **01. GPIO 输出与输入**：[GPIO 输出与点亮 LED（PC13）](./notes/01-GPIO输出与点亮LED.md)（进行中）、按键检测与消抖
+- [x] **01. GPIO 输出与输入**：[GPIO 输出与点亮 LED（PC13）](./notes/01-GPIO输出与点亮LED.md)、[GPIO 输入与按键消抖](./notes/01b-GPIO输入与按键消抖.md)
 - [ ] **02. 时钟树（RCC）与滴答定时器**：HSE 8MHz -> PLL 72MHz、APB1/APB2 分频、`HAL_Delay` 原理
 - [ ] **03. 外部中断（EXTI）与 NVIC**：抢占优先级/响应优先级、HAL 中断回调函数机制
 - [ ] **04. 定时器（TIM）基础与 PWM**：PSC/ARR 计算定时周期、呼吸灯与舵机控制
