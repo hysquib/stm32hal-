@@ -28,7 +28,7 @@
 - [x] **00. 环境搭建与认知**：CubeMX + IDE 环境配置、[芯片基础与 HAL 库架构](./notes/00-芯片基础与HAL库架构.md)
 - [x] **01. GPIO 输出与输入**：[GPIO 输出与点亮 LED（PC13）](./notes/01-GPIO输出与点亮LED.md)、[GPIO 输入与按键消抖](./notes/01b-GPIO输入与按键消抖.md)
 - [x] **02. 时钟树（RCC）与滴答定时器**：[时钟树 RCC 与 SysTick](./notes/02-时钟树RCC与SysTick.md)
-- [ ] **03. 外部中断（EXTI）与 NVIC**：抢占优先级/响应优先级、HAL 中断回调函数机制
+- [ ] **03. 外部中断（EXTI）与 NVIC**：[外部中断 EXTI 与 NVIC](./notes/03-外部中断EXTI与NVIC.md)（进行中）
 - [ ] **04. 定时器（TIM）基础与 PWM**：PSC/ARR 计算定时周期、呼吸灯与舵机控制
 - [ ] **05. 串口通信（USART）**：轮询 / 中断 / DMA 收发、`printf` 重定向、空闲中断接收不定长数据
 - [ ] **06. 模数转换（ADC）**：单通道/多通道采样、电压换算、配合 DMA 连续采集
