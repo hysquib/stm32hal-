@@ -1,1 +1,42 @@
-# stm32hal-
+# STM32F103C8T6 HAL 库学习笔记
+
+本仓库记录从零开始学习 **STM32F103C8T6**（ARM Cortex-M3）与 **ST 官方 HAL 库** 的问答式学习笔记、核心知识点总结与常用代码模板。
+
+---
+
+## 1. STM32F103C8T6 核心参数速查
+
+| 参数项 | 规格说明 |
+| :--- | :--- |
+| **内核** | 32 位 ARM Cortex-M3，最高主频 **72 MHz** |
+| **存储** | **64 KB Flash**（程序存储）、**20 KB SRAM**（运行内存） |
+| **供电电压** | 2.0 V ~ 3.6 V（典型值 **3.3 V**；部分数字 IO 支持 5V 容忍，标注 `FT`，模拟引脚不耐 5V） |
+| **GPIO** | LQFP48 封装，共 **37 个** 通用 IO（PA0~PA15, PB0~PB15, PC13~PC15 等） |
+| **定时器** | 1 个高级定时器（TIM1）+ 3 个通用定时器（TIM2/3/4）+ SysTick + 2 个看门狗（IWDG/WWDG） |
+| **通信接口** | 3 × USART、2 × SPI、2 × I2C、1 × CAN、1 × USB 2.0 Full Speed |
+| **ADC** | 2 × 12 位 ADC（共 10 个外部通道：PA0~PA7, PB0~PB1） |
+| **DMA** | 1 个 DMA 控制器（DMA1，共 **7 个通道**） |
+| **调试接口** | SWD（PA13 `SWDIO` / PA14 `SWCLK`）与 JTAG |
+
+---
+
+## 2. 学习路线图与进度
+
+- [x] **00. 环境搭建与认知**：CubeMX + IDE 环境配置、[芯片基础与 HAL 库架构](./notes/00-芯片基础与HAL库架构.md)
+- [ ] **01. GPIO 输出与输入**：点亮 LED（PC13）、推挽/开漏输出、按键检测与消抖
+- [ ] **02. 时钟树（RCC）与滴答定时器**：HSE 8MHz -> PLL 72MHz、APB1/APB2 分频、`HAL_Delay` 原理
+- [ ] **03. 外部中断（EXTI）与 NVIC**：抢占优先级/响应优先级、HAL 中断回调函数机制
+- [ ] **04. 定时器（TIM）基础与 PWM**：PSC/ARR 计算定时周期、呼吸灯与舵机控制
+- [ ] **05. 串口通信（USART）**：轮询 / 中断 / DMA 收发、`printf` 重定向、空闲中断接收不定长数据
+- [ ] **06. 模数转换（ADC）**：单通道/多通道采样、电压换算、配合 DMA 连续采集
+- [ ] **07. DMA 直接内存访问**：外设到内存高速搬运、解放 CPU
+- [ ] **08. I2C 与 SPI 总线**：驱动 OLED 屏幕（SSD1306）、EEPROM 或外部 Flash
+- [ ] **09. 综合小项目实战**：结合多个外设完成完整应用
+
+---
+
+## 3. 官方权威参考文档
+
+- **Datasheet (数据手册)**：[STM32F103x8 / STM32F103xB Datasheet](https://www.st.com/resource/en/datasheet/stm32f103c8.pdf) — 查引脚定义、电气特性、外设资源
+- **Reference Manual (参考手册)**：RM0008 — 查外设内部原理与寄存器详解
+- **HAL/LL 手册**：[UM1850 - Description of STM32F1 HAL and low-layer drivers](https://www.st.com/resource/en/user_manual/um1850-description-of-stm32f1-hal-and-lowlayer-drivers-stmicroelectronics.pdf) — 查 HAL 库 API 函数说明
