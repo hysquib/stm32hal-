@@ -111,3 +111,26 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 | `__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, val)` | **运行时动态修改 CCR**（改占空比/调亮度/转舵机神器！） |
 | `__HAL_TIM_SET_AUTORELOAD(&htim2, arr)` | 运行时动态修改 ARR（改 PWM 频率，比如蜂鸣器弹音乐！） |
 | `__HAL_TIM_GET_COUNTER(&htim2)` | 读取当前 `CNT` 计数值 |
+
+---
+
+## 6. 灵魂总结：为什么每一步都要这么配？
+
+1. **为什么 `Clock Source` 选 `Internal Clock`？**
+   - 定时器默认关闭，选内部时钟就是把 72MHz 时钟树接进来推动 `CNT` 递增。
+2. **为什么 1 秒要拆成 `PSC = 7199`、`ARR = 9999`？（为什么都减 1？）**
+   - 寄存器从 **`0`** 开始数，所以 `0~7199` 是 7200 分频、`0~9999` 是 10000 格。
+   - STM32F103 的 TIM2 是 **16 位寄存器**，最大值仅 **`65535`**，装不下 72,000,000，必须先用 `PSC` 降速再用 `ARR` 计数。
+3. **为什么 `Init`、`Start`、`Start_IT` 不一样？**
+   - `HAL_TIM_Base_Init(&htim2)`：只把参数写进寄存器（CubeMX 自动生成）。
+   - `HAL_TIM_Base_Start(&htim2)`：只启动计数，**不开中断**。
+   - `HAL_TIM_Base_Start_IT(&htim2)`：**启动计数 + 开启溢出中断**（我们要手写的是它！）。
+4. **为什么所有 HAL 函数都要传地址 `&htim2`？**
+   - ① HAL 内部要修改句柄原件里的运行状态（`State` 等），C 语言必须传指针；② 指针只占 4 字节省内存；③ 一套函数通过传不同句柄复用所有定时器（面向对象设计）。
+5. **什么是回调函数（Callback）？**
+   - 像点外卖留手机号：你提前写好 `HAL_TIM_PeriodElapsedCallback()`，**千万别手动调用它**；等定时溢出时，HAL 中断系统自动“回拨”执行它。因为 TIM1~4 共用同一个回调，内部必须判断 `if (htim->Instance == TIM2)`。
+6. **PWM 的 `CNT`、`ARR`、`CCR` 跑道类比与占空比体现位置**：
+   - `CNT` = 不断从 0 跑到 `ARR` 再归零的运动员；`ARR` = 跑道终点线（决定频率）；`CCR` = 跑道中间的开关阈值线（`CNT < CCR` 高电平，`CNT >= CCR` 低电平，决定**占空比**）。
+   - **占空比在哪里改？**
+     - CubeMX 开机初始占空比：`PWM Generation Channel 1` → **`Pulse`**（就是 `CCR`）。
+     - Keil 运行时动态改占空比：`__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);`。

@@ -77,3 +77,12 @@ HAL_Delay(500); // 延时 500ms
   - **A**：烧录一次后 PA13/PA14 调试口失效，下次 ST-Link 无法连接（按住 Reset 点下载再松手可救回）。
 - **Q3**：PC13 点亮 LED 应该用 `RESET` 还是 `SET`？推挽和开漏的区别是什么？
   - **A**：用 `GPIO_PIN_RESET`（低电平）点亮；推挽有高低电平驱动能力，开漏只有低电平和高阻态。
+
+---
+
+## 6. 补充细节：`HAL_GPIO_TogglePin` 底层机制
+- `HAL_GPIO_TogglePin(GPIOx, GPIO_Pin)` 只对**输出模式**引脚有效，底层通过读取 `ODR`（输出数据寄存器）并写 `BSRR` 实现原子翻转。
+- 支持一次同时翻转同一端口的多个引脚：
+  ```c
+  HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13 | GPIO_PIN_14);
+  ```
