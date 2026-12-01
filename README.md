@@ -4,6 +4,7 @@
 
 - **开发环境**：STM32CubeMX + Keil MDK（ARM）
 - **硬件平台**：STM32F103C8T6 最小系统板 + ST-Link 调试器
+- **新对话快速接力（Skill）**：[哈基米_init.md](./哈基米_init.md)（新开对话让 AI 读取此文件即可无缝延续 Galgame 问答风格与当前进度）
 
 ---
 
@@ -29,8 +30,8 @@
 - [x] **01. GPIO 输出与输入**：[GPIO 输出与点亮 LED（PC13）](./notes/01-GPIO输出与点亮LED.md)、[GPIO 输入与按键消抖](./notes/01b-GPIO输入与按键消抖.md)
 - [x] **02. 时钟树（RCC）与滴答定时器**：[时钟树 RCC 与 SysTick](./notes/02-时钟树RCC与SysTick.md)
 - [x] **03. 外部中断（EXTI）与 NVIC**：[外部中断 EXTI 与 NVIC](./notes/03-外部中断EXTI与NVIC.md)
-- [ ] **04. 定时器（TIM）基础与 PWM**：[定时器 TIM 与 PWM 呼吸灯](./notes/04-定时器TIM与PWM.md)（进行中）
-- [ ] **05. 串口通信（USART）**：轮询 / 中断 / DMA 收发、`printf` 重定向、空闲中断接收不定长数据
+- [x] **04. 定时器（TIM）基础与 PWM**：[定时器 TIM 与 PWM 呼吸灯](./notes/04-定时器TIM与PWM.md)
+- [ ] **05. 串口通信（USART）**：轮询 / 中断 / DMA 收发、`printf` 重定向、空闲中断接收不定长数据（下一关 🚀）
 - [ ] **06. 模数转换（ADC）**：单通道/多通道采样、电压换算、配合 DMA 连续采集
 - [ ] **07. DMA 直接内存访问**：外设到内存高速搬运、解放 CPU
 - [ ] **08. I2C 与 SPI 总线**：驱动 OLED 屏幕（SSD1306）、EEPROM 或外部 Flash
