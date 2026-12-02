@@ -44,7 +44,9 @@
   - [x] **01. GPIO 输出与输入**（`notes/01-GPIO输出与点亮LED.md`、`notes/01b-GPIO输入与按键消抖.md`）：PC13 低电平点灯、推挽 vs 开漏、上拉输入与 20ms 消抖、`HAL_GPIO_TogglePin`
   - [x] **02. 时钟树（RCC）与滴答定时器**（`notes/02-时钟树RCC与SysTick.md`）：HSE 8MHz → PLL ×9 → 72MHz 实战验收、APB1 36MHz 与定时器 ×2 规则、4 层底层原理、`HAL_GetTick()` 非阻塞定时
   - [x] **03. 外部中断（EXTI）与 NVIC**（`notes/03-外部中断EXTI与NVIC.md`）：下降沿触发、HAL `__weak` 回调机制、中断内严禁 `HAL_Delay()`
-  - [x] **04. 定时器（TIM）基础与 PWM**（`notes/04-定时器TIM与PWM.md`）：`PSC`/`CNT`/`ARR`/`CCR` 原理与 16 位上限、`HAL_TIM_Base_Start_IT(&htim2)`、句柄指针 `&htim2` 原理、回调函数本质、PWM 占空比（`Pulse` 与 `__HAL_TIM_SET_COMPARE`）
+  - [x] **04. 定时器（TIM）基础与 PWM**（`notes/04-定时器TIM与PWM.md`）：`PSC`/`CNT`/`ARR`/`CCR` 动画原理、HAL 每步底层映射、**已蓝板实操验收 PWM 呼吸灯与两线直流电机 18kHz 调速 ✅**、驱动板动力电/逻辑电/共地、`set <= 0` 防无符号下溢爆闪
+  - [x] **06（原理预习）. ADC 与 DAC 方向与底层原理**（`notes/06-ADC与DAC原理预习.md`）：明确 ADC（模拟→数字，C8T6 内置 12 位 SAR）与 DAC（数字→模拟，C8T6 用 PWM+RC 滤波平替）的方向区别、HAL 3 行轮询读取 API 预告
 - **🚀 下一关接力点**：
-  - **Chapter 05：串口通信（USART）与 `printf` 重定向**（轮询 / 中断 / DMA 收发、串口助手调试）
-  - *(开场先用 Galgame 对话框简短问候，确认用户是否要直接进 **Chapter 05 串口**，或者先验收 **Chapter 04 定时器/PWM** 的板子实操！)*
+  - **Chapter 05：串口通信（USART）与 `printf` 重定向**（强烈推荐先学，学完即可把 ADC 测到的电压实时打印到电脑屏幕上！）
+  - 或直接进 **Chapter 06：ADC 蓝板实操**（电位器旋钮读电压 + 联动电机调速）
+  - *(开场用 Galgame 对话框问候，让用户选择先冲 Chapter 05 串口还是先玩 Chapter 06 ADC 实操！)*
