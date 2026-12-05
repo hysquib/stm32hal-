@@ -34,36 +34,32 @@
 | **原始设定参考图** | `assets/gemini_chan/reference/原图_立绘_四角星猫耳.jpg`<br>`01_三视图.jpg` / `02_表情.jpg` / `03_服装.jpg` / `04_道具细节.jpg` | AI 生图必传基准参考图（严格保持一致性） |
 | **4 帧零抖动动画** | `assets/gemini_chan/pixel/anim_idle.png`（闭嘴微笑）<br>`assets/gemini_chan/pixel/anim_talk_mid.png`（半张口型）<br>`assets/gemini_chan/pixel/anim_talk_wide.png`（大张口型）<br>`assets/gemini_chan/pixel/anim_blink.png`（闭眼眨眼） | **五官差分 0 像素抖动！** 基底 100% 锁定，仅口型与眼睛丝滑切换 |
 | **20 大像素情绪墙** | `assets/gemini_chan/pixel/gemini_all20_emotions_wall.png`<br>`avatar_smile` / `talk` / `serious` / `happy` / `surprised` / `pout` / `shy` / `sad`<br>`avatar_smug` / `wink` / `starry` / `thinking` / `panic` / `dizzy` / `angry` / `sleepy`<br>`avatar_cool` / `sweat_smile` / `love` / `deadpan`（均为 `.png`） | **20 张 364×364 全员头部基准线对齐 PNG**：<br>• 讲解：`smile`/`talk`/`wink`/`smug`/`thinking`<br>• 高光：`starry`/`cool`/`happy`/`love`<br>• 避坑：`panic`/`angry`/`dizzy`/`sweat_smile`/`deadpan`/`sleepy` |
+| **20 大情绪专属动图** | `assets/gemini_chan/pixel/animated/anim_<emotion>.gif`（共 20 个循环 GIF） | **每个情绪均有专属像素动画与动态特效（12 FPS、24 帧无缝循环、零抖动）**：如眨眼、口型、冷汗滑落、蚊香公转星、炸毛井字青筋、墨镜反光、飘浮爱心、`Zzz` 打瞌睡等，视频 `STREAM_CAM` 可直接逐帧播！ |
 | **Q 版硬件小老师** | `assets/gemini_chan/pixel/gemini_pixel_chibi_tutor.jpg`<br>`assets/gemini_chan/pixel/gemini_pixel_hardware_poses.jpg` | 持教鞭 / 电烙铁焊蓝板 / 示波器方波 / 万用表测电路 / 通关奖杯 |
 | **风格视觉样图** | `assets/gemini_chan/style_refs/galgame_y2k_desktop_ref.jpg` | **默认「旮旯game 像素风格（Y2K 粉紫桌面风）」官方布局参照图** |
 
-### 2.3 视频脚本调用像素头像标准写法（禁用 16×16 字符方块）
+### 2.3 视频脚本调用像素头像标准写法（优先动态情绪 GIF，禁用 16×16 字符方块）
 ```python
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageSequence
 
 PIXEL_DIR = Path("/home/antigravity/hysquib/stm32hal-/assets/gemini_chan/pixel")
 
-def load_px(name, size=360):
-    return Image.open(PIXEL_DIR / name).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+def load_anim_gif(mood: str, size: int = 360):
+    gif = Image.open(PIXEL_DIR / "animated" / f"anim_{mood}.gif")
+    return [f.convert("RGBA").resize((size, size), Image.Resampling.NEAREST) for f in ImageSequence.Iterator(gif)]
 
-ANIM_TALK = [load_px("anim_idle.png"), load_px("anim_talk_mid.png"), load_px("anim_talk_wide.png"), load_px("anim_talk_mid.png")]
-ANIM_BLINK = load_px("anim_blink.png")
 EMOTION_KEYS = (
     "smile", "talk", "serious", "happy", "surprised", "pout", "shy", "sad",
     "smug", "wink", "starry", "thinking", "panic", "dizzy", "angry", "sleepy",
     "cool", "sweat_smile", "love", "deadpan",
 )
-EMOTIONS = {k: load_px(f"avatar_{k}.png") for k in EMOTION_KEYS}
+ANIM_EMOTIONS = {k: load_anim_gif(k) for k in EMOTION_KEYS}
 
-def get_hakimi_avatar(t_global: float, speaking: bool = True, mood: str = "normal"):
-    if mood != "normal" and mood in EMOTIONS:
-        return EMOTIONS[mood]
-    if (t_global % 3.8) > 3.65:
-        return ANIM_BLINK
-    if speaking:
-        return ANIM_TALK[int(t_global * 8.0) % len(ANIM_TALK)]
-    return ANIM_TALK[0]
+def get_hakimi_avatar(t_global: float, speaking: bool = True, mood: str = "talk"):
+    key = mood if mood in ANIM_EMOTIONS else ("talk" if speaking else "smile")
+    frames = ANIM_EMOTIONS[key]
+    return frames[int(t_global * 12.0) % len(frames)]
 ```
 
 ---
