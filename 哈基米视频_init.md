@@ -97,7 +97,7 @@ def get_hakimi_avatar(t_global: float, speaking: bool = True, mood: str = "talk"
   "enable_subtitle": true
 }
 ```
-- **降级策略**：若新环境未配置 `VOLC_SPEECH_API_KEY`，先弹出 `<credential-card>` 引导录入或自动降级为 `edge-tts`。
+- **失败处理铁律（禁止静默降级）**：若未检测到 `VOLC_SPEECH_API_KEY`，或豆包 3.0 语音接口调用失败（如鉴权失效、余额不足、限流或接口报错），**必须立即中断视频创作并第一时间向用户反馈具体报错原因**（缺 Key 时可弹出 `<credential-card>` 引导补录），**严禁擅自自动降级为 `edge-tts` 或静音版**，须等用户明确指示后再继续。
 
 ---
 
