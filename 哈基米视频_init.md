@@ -48,11 +48,11 @@
 | **全板总览与设定 JSON** | `assets/gemini_chan/reference/横版完整设定图_全板总览.jpg`<br>`assets/gemini_chan/reference/A01_三视图_正面.json` | 全套设计总览与标准文字设定描述 |
 | **像素风主头像** | `assets/gemini_chan/pixel/gemini_pixel_avatar_main.jpg` | 高清 32-bit 像素风特写（带浅蓝点阵底） |
 | **4 帧无缝动态精灵表** | `assets/gemini_chan/pixel/gemini_pixel_talk_blink_anim.jpg`<br>`assets/gemini_chan/pixel/anim_idle.png`（睁眼闭嘴）<br>`assets/gemini_chan/pixel/anim_talk_mid.png`（半张口型）<br>`assets/gemini_chan/pixel/anim_talk_wide.png`（大张口型）<br>`assets/gemini_chan/pixel/anim_blink.png`（闭眼眨眼）<br>`assets/gemini_chan/pixel/gemini_talk_blink_demo.gif`（动态 GIF） | **视频对话动效首选！** 4 帧 364×364 像素级对齐，循环播放即可实现丝滑三段口型说话 + 自然眨眼！ |
-| **完整 8 大情绪头像** | `assets/gemini_chan/pixel/gemini_pixel_expressions_sheet.jpg`（基础 4 表情）<br>`assets/gemini_chan/pixel/gemini_pixel_extra_expressions.jpg`（扩展 4 表情）<br>`avatar_smile.png` / `avatar_talk.png` / `avatar_serious.png` / `avatar_happy.png`<br>`avatar_surprised.png` / `avatar_pout.png` / `avatar_shy.png` / `avatar_sad.png` | 8 张 364×364 独立 PNG，覆盖微笑、讲解、认真、开心、惊讶、鼓腮、害羞、委屈全场景情绪切换！ |
+| **完整 20 大像素情绪墙** | `assets/gemini_chan/pixel/gemini_all20_emotions_wall.png`（4×5 全图鉴总览）<br>`avatar_smile` / `talk` / `serious` / `happy` / `surprised` / `pout` / `shy` / `sad`<br>`avatar_smug` / `wink` / `starry` / `thinking` / `panic` / `dizzy` / `angry` / `sleepy`<br>`avatar_cool` / `sweat_smile` / `love` / `deadpan`（均为 `.png`） | **20 张 364×364 全员头部像素对齐 PNG（切换零抖动！）**：<br>• 日常讲解：`smile` / `talk` / `wink` / `smug` / `thinking`<br>• 惊喜高光：`starry`（黑科技）/ `cool`（DMA 0% CPU 躺赢）/ `happy` / `love`<br>• 避坑翻车：`panic`（烧芯片！）/ `angry`（严禁中断调 Delay！）/ `dizzy`（乱码绕晕）/ `sweat_smile` / `deadpan` / `sleepy` |
 | **Q 版硬件小老师立绘** | `assets/gemini_chan/pixel/gemini_pixel_chibi_tutor.jpg`（持教鞭）<br>`assets/gemini_chan/pixel/gemini_pixel_hardware_poses.jpg`（电烙铁焊蓝板 / 示波器方波 / 万用表测电路 / 四角星奖杯通关） | 用于片头、片尾、实操焊板、示波器抓波、避坑排错与章节通关成就解锁页！ |
 
 ### 2.3 视频脚本调用像素风 Gemini 娘标准写法（取代手绘方块）
-在 `Pillow` 渲染脚本中，**禁止再使用简陋的 16×16 字符矩阵拼凑头像**，必须直接加载仓库的像素风 PNG 资产，按“4 帧无缝口型 + 自然眨眼 + 场景情绪”驱动角色真正动起来：
+在 `Pillow` 渲染脚本中，**禁止再使用简陋的 16×16 字符矩阵拼凑头像**，必须直接加载仓库的像素风 PNG 资产，按“零抖动五官差分 4 帧口型 + 自然眨眼 + 20 大场景情绪”驱动角色生动主持：
 
 ```python
 from pathlib import Path
@@ -63,12 +63,17 @@ PIXEL_DIR = Path("/home/antigravity/hysquib/stm32hal-/assets/gemini_chan/pixel")
 def load_px(name, size=144):
     return Image.open(PIXEL_DIR / name).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
 
-# 1. 4 帧像素级对齐的无缝说话 + 眨眼动画帧
+# 1. 零抖动五官差分 4 帧（基底 100% 锁定，仅口型与眼睛丝滑切换）
 ANIM_TALK = [load_px("anim_idle.png"), load_px("anim_talk_mid.png"), load_px("anim_talk_wide.png"), load_px("anim_talk_mid.png")]
 ANIM_BLINK = load_px("anim_blink.png")
 
-# 2. 8 大情绪独立头像（按台词情绪按需切入）
-EMOTIONS = {k: load_px(f"avatar_{k}.png") for k in ("smile", "talk", "serious", "happy", "surprised", "pout", "shy", "sad")}
+# 2. 20 大像素级对齐情绪头像（按台词情绪无缝切入，零抖动！）
+EMOTION_KEYS = (
+    "smile", "talk", "serious", "happy", "surprised", "pout", "shy", "sad",
+    "smug", "wink", "starry", "thinking", "panic", "dizzy", "angry", "sleepy",
+    "cool", "sweat_smile", "love", "deadpan",
+)
+EMOTIONS = {k: load_px(f"avatar_{k}.png") for k in EMOTION_KEYS}
 
 def get_gemini_avatar(t_global: float, speaking: bool = True, mood: str = "normal"):
     if mood != "normal" and mood in EMOTIONS:
@@ -76,7 +81,7 @@ def get_gemini_avatar(t_global: float, speaking: bool = True, mood: str = "norma
     if (t_global % 3.8) > 3.65:
         return ANIM_BLINK  # 每隔 ~3.8 秒自然眨眼一次
     if speaking:
-        return ANIM_TALK[int(t_global * 8.0) % len(ANIM_TALK)]  # 丝滑三段口型说话动画
+        return ANIM_TALK[int(t_global * 8.0) % len(ANIM_TALK)]  # 零抖动三段口型说话动画
     return ANIM_TALK[0]
 ```
 
