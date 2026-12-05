@@ -99,10 +99,30 @@ def get_gemini_avatar(t_global: float, speaking: bool = True, mood: str = "norma
    - `3Blue1Brown 深色科技极客风`（深蓝黑底 `#0F172A` + 高对比信号蓝/绿/橙/红）
    - `赛博霓虹示波器风`（纯黑网格底 + 荧光绿/青/品红发光波形）
 2. **讲解方式**（单选）：
-   - `(Recommended) 自动中文配音（edge-tts 晓晓温柔讲解）+ 底部同步中文字幕`
+   - `(Recommended) 豆包大模型语音合成 3.0（Doubao-Seed-TTS-3.0 整段连读，超拟人）+ 底部同步字幕`
+   - `免费中文配音（edge-tts 整段连读）+ 底部同步中文字幕`
    - `纯画面 + 底部同步中文讲解字幕（静音版，随时可看）`
 
 *(若用户已在输入中明确指定了风格和配音方式，或明确要求“和前面视频一样”，可跳过对应问题直接开干。)*
+
+### Step 0.5：豆包语音合成 3.0（Doubao-Seed-TTS-3.0）标准调用规范（连贯度天花板！）
+为了彻底消除逐句拼接的机械停顿感，**严禁按短句拆成几十次请求硬塞静音**！必须以**整个分镜/整章段落**为单位整段合成，并用原生返回的 `alignment` 字词级时间戳反推每句字幕与动画触发点：
+- **凭证环境变量**：`VOLC_SPEECH_API_KEY`（火山引擎「豆包语音」控制台的 Speech API Key，绝不硬编码入库）
+- **实测可用 Endpoint**：`POST https://openspeech.bytedance.com/api/v3/text-to-speech/{voice_id}/streaming`
+- **鉴权 Header**：`Authorization: Bearer <VOLC_SPEECH_API_KEY>`（注意：3.0 流式接口走 `Bearer` 鉴权！）
+- **推荐 3.0 专属音色**：`multi_female_tuanzi_v3_uranus_bigtts`（团子，元气活泼少女音，极度贴合哈基米/Gemini 娘！）、`multi_male_taocheng_v3_uranus_bigtts`（小天）
+- **核心请求体示例**：
+```json
+{
+  "text": "整段完整台词（不要把 STM32 / USART 拆成空格字母！）",
+  "model_id": "doubao-seed-tts-3.0",
+  "language_code": "auto",
+  "output_format": { "format": "mp3", "sample_rate": 24000, "bit_rate": 64000 },
+  "voice_settings": { "speed": 1.05, "volume": 1.0, "pitch": 0, "instructions": ["元气活泼、自然清晰的科普讲解"] },
+  "enable_subtitle": true
+}
+```
+- **响应解析**：逐行读取 JSONL 事件流（`ready` / `audio` Base64 音频拼接 / `alignment` 字词时间戳 / `final`）。若当前环境未配置 `VOLC_SPEECH_API_KEY`，则自动降级为 `edge-tts` 或弹出安全凭证卡片引导录入。
 
 ### Step 1：云端环境极速自检
 1. 检查 `python3`、`PIL (Pillow)`、`ffmpeg`、`edge-tts` 与中文字体（`NotoSansCJK-Bold.ttc` / `NotoSansCJK-Regular.ttc`）；若缺少 `ffmpeg`，直接 `sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg`。
