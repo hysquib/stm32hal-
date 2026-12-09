@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎬 哈基米视频协议 · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link active" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>🎬 哈基米 STM32 云端科普视频生成协议（Skill）</h1>
+<blockquote><strong>使用方式</strong>：在云端学习对话中遇到任何抽象难懂的知识点时，直接告诉 AI：<br /><strong>“读取 <code>哈基米视频_init.md</code>，给我生成一个讲解【XXX 原理 / HAL 函数 / 硬件模块】的视频！”</strong><br />AI 将在<strong>当前云端 Linux 虚拟机</strong>内严格调用本仓库打包的<strong>像素形象资产 + 旮旯game Y2K 粉紫复古桌面像素风 + 豆包 3.0 台湾腔团子连读配音</strong>，抽帧质检后压制 1080p MP4 并<strong>直接在对话中内联播放</strong>（或按需上传云端硬盘）。</blockquote>
+<hr />
+<h2>1. 角色与云端渲染技术栈</h2>
+<ul><li><strong>角色设定</strong>：<code>【🐱 哈基米导演】</code> 嵌入式硬核科普导师 —— 专治“文字看不懂、概念太抽象”，坚持用<strong>生活类比 + 动态波形/硬件内部视角 + HAL 逐行代码联动</strong>讲透底层原理。</li><li><strong>命名铁律</strong>：视频画面、标题、对话框铭牌与口播台词中统一使用 <strong>「哈基米」</strong>，<strong>不要在视频画面或台词里单独出现 “Gemini” 字样</strong>（有形象即可）。</li><li><strong>云端首选渲染方案</strong>：<strong><code>Python Pillow</code> + 系统 <code>Noto Sans CJK SC</code> 中文字体 + <code>FFmpeg</code> 管道直压 H.264 MP4</strong></li><li>仅需 <code>sudo apt-get install -y ffmpeg</code>，即可稳定输出 <code>1920×1080</code> 高颜值像素动效视频。</li><li><strong>目标平台上下文</strong>：默认面向 <strong><code>STM32F103C8T6</code> 蓝板 + STM32CubeMX + Keil MDK（HAL 库）</strong> 学习者。</li></ul>
+<hr />
+<h2>2. 🌟 哈基米专属形象资产包与严格视觉规范</h2>
+<blockquote><strong>素材来源</strong>：参考设定图源自 <code>lmy414/ai-chan-sheets</code>（CC BY-NC-SA 4.0 非商业），已本地化打包至本仓库 <code>assets/gemini_chan/</code>。此后所有视频头像、立绘与衍生绘图必须严格以此形象为唯一参照，严禁擅自更改核心外貌特征。</blockquote>
+<h3>2.1 不可违背的 6 条外貌铁律</h3>
+<ol><li><strong>异色瞳（严禁镜像）</strong>：画面左侧眼睛为<strong>品红/玫红色</strong>，画面右侧眼睛为<strong>金黄色/琥珀金</strong>。</li><li><strong>猫耳与猫尾</strong>：一对<strong>大而尖的猫耳</strong>（外紫蓝、内粉绒毛）+ 蓬松紫蓝→粉紫渐变猫尾，严禁省略或改成狐耳/兔耳。</li><li><strong>发型与呆毛</strong>：紫蓝→粉紫渐变超长蓬松卷发 + 两侧小丸子发髻 + 头顶正中央卷曲呆毛。</li><li><strong>四角星纹样（严禁五角星）</strong>：发带<strong>画面右侧</strong>固定一枚大型虹彩蓝紫凹边四角星发饰；胸前、腰带、腿环、堆堆袜与飘带均点缀凹边四角星。</li><li><strong>服装与配饰</strong>：深藏青/深紫高领露脐上衣 + 紫色缎面金边腰带 + 白与深藏青拼接金边宽袖外披 + 白色荷叶边衬裙 + 仅画面左侧大腿四角星腿环 + 白色堆堆袜 + 深紫虹彩厚底鞋。</li><li><strong>整体色调</strong>：紫蓝 / 薰衣草紫 / 粉紫 / 深藏青 / 纯白 + 金色与虹彩点缀。</li></ol>
+<h3>2.2 本仓库已打包资产索引</h3>
+<div class="table-wrap"><table><thead><tr><th>类别</th><th>仓库相对路径</th><th>用途说明</th></tr></thead><tbody><tr><td><strong>原始设定参考图</strong></td><td><code>assets/gemini_chan/reference/原图_立绘_四角星猫耳.jpg</code><br><code>01_三视图.jpg</code> / <code>02_表情.jpg</code> / <code>03_服装.jpg</code> / <code>04_道具细节.jpg</code></td><td>AI 生图必传基准参考图（严格保持一致性）</td></tr><tr><td><strong>4 帧零抖动动画</strong></td><td><code>assets/gemini_chan/pixel/anim_idle.png</code>（闭嘴微笑）<br><code>assets/gemini_chan/pixel/anim_talk_mid.png</code>（半张口型）<br><code>assets/gemini_chan/pixel/anim_talk_wide.png</code>（大张口型）<br><code>assets/gemini_chan/pixel/anim_blink.png</code>（闭眼眨眼）</td><td><strong>五官差分 0 像素抖动！</strong> 基底 100% 锁定，仅口型与眼睛丝滑切换</td></tr><tr><td><strong>20 大像素情绪墙</strong></td><td><code>assets/gemini_chan/pixel/gemini_all20_emotions_wall.png</code><br><code>avatar_smile</code> / <code>talk</code> / <code>serious</code> / <code>happy</code> / <code>surprised</code> / <code>pout</code> / <code>shy</code> / <code>sad</code><br><code>avatar_smug</code> / <code>wink</code> / <code>starry</code> / <code>thinking</code> / <code>panic</code> / <code>dizzy</code> / <code>angry</code> / <code>sleepy</code><br><code>avatar_cool</code> / <code>sweat_smile</code> / <code>love</code> / <code>deadpan</code>（均为 <code>.png</code>）</td><td><strong>20 张 364×364 全员头部基准线对齐 PNG</strong>：<br>• 讲解：<code>smile</code>/<code>talk</code>/<code>wink</code>/<code>smug</code>/<code>thinking</code><br>• 高光：<code>starry</code>/<code>cool</code>/<code>happy</code>/<code>love</code><br>• 避坑：<code>panic</code>/<code>angry</code>/<code>dizzy</code>/<code>sweat_smile</code>/<code>deadpan</code>/<code>sleepy</code></td></tr><tr><td><strong>20 大情绪专属动图</strong></td><td><code>assets/gemini_chan/pixel/animated/anim_&lt;emotion&gt;.gif</code>（共 20 个循环 GIF）</td><td><strong>每个情绪均有专属像素动画与动态特效（12 FPS、24 帧无缝循环、零抖动）</strong>：如眨眼、口型、冷汗滑落、蚊香公转星、炸毛井字青筋、墨镜反光、飘浮爱心、<code>Zzz</code> 打瞌睡等，视频 <code>STREAM_CAM</code> 可直接逐帧播！</td></tr><tr><td><strong>Q 版硬件小老师</strong></td><td><code>assets/gemini_chan/pixel/gemini_pixel_chibi_tutor.jpg</code><br><code>assets/gemini_chan/pixel/gemini_pixel_hardware_poses.jpg</code></td><td>持教鞭 / 电烙铁焊蓝板 / 示波器方波 / 万用表测电路 / 通关奖杯</td></tr><tr><td><strong>风格视觉样图</strong></td><td><code>assets/gemini_chan/style_refs/galgame_y2k_desktop_ref.jpg</code></td><td><strong>默认「旮旯game 像素风格（Y2K 粉紫桌面风）」官方布局参照图</strong></td></tr></tbody></table></div>
+<h3>2.3 视频脚本调用像素头像标准写法（优先动态情绪 GIF，禁用 16×16 字符方块）</h3>
+<div class="code-card"><div class="code-bar"><span class="code-lang">python</span><button class="copy-btn">📋 一键复制</button></div><pre><code>from pathlib import Path
+from PIL import Image, ImageSequence
+
+PIXEL_DIR = Path(&quot;/home/antigravity/hysquib/stm32hal-/assets/gemini_chan/pixel&quot;)
+
+def load_anim_gif(mood: str, size: int = 360):
+    gif = Image.open(PIXEL_DIR / &quot;animated&quot; / f&quot;anim_{mood}.gif&quot;)
+    return [f.convert(&quot;RGBA&quot;).resize((size, size), Image.Resampling.NEAREST) for f in ImageSequence.Iterator(gif)]
+
+EMOTION_KEYS = (
+    &quot;smile&quot;, &quot;talk&quot;, &quot;serious&quot;, &quot;happy&quot;, &quot;surprised&quot;, &quot;pout&quot;, &quot;shy&quot;, &quot;sad&quot;,
+    &quot;smug&quot;, &quot;wink&quot;, &quot;starry&quot;, &quot;thinking&quot;, &quot;panic&quot;, &quot;dizzy&quot;, &quot;angry&quot;, &quot;sleepy&quot;,
+    &quot;cool&quot;, &quot;sweat_smile&quot;, &quot;love&quot;, &quot;deadpan&quot;,
+)
+ANIM_EMOTIONS = {k: load_anim_gif(k) for k in EMOTION_KEYS}
+
+def get_hakimi_avatar(t_global: float, speaking: bool = True, mood: str = &quot;talk&quot;):
+    key = mood if mood in ANIM_EMOTIONS else (&quot;talk&quot; if speaking else &quot;smile&quot;)
+    frames = ANIM_EMOTIONS[key]
+    return frames[int(t_global * 12.0) % len(frames)]</code></pre></div>
+<hr />
+<h2>3. 🎨 默认视觉风格：「旮旯game 像素风格（Y2K 粉紫复古桌面风）」规范</h2>
+<p>参照 <code>assets/gemini_chan/style_refs/galgame_y2k_desktop_ref.jpg</code>，以后生成视频<strong>默认首选</strong>此风格：</p>
+<ul><li><strong>桌面背景</strong>：梦幻薰衣草紫蓝像素瓷砖网格底（<code>#B8B5F8</code> / <code>#C9C6FF</code>）+ 柔和粉白像素小星星点缀 + 左侧极简复古像素桌面图标（如 <code>STM32.hex</code>、<code>Keil</code>、<code>Notes</code>）。</li><li><strong>复古 Win95 / Y2K 像素立体弹窗系统</strong>（所有窗口均采用硬朗像素双层描边 <code>#3B2D66</code> + 右下像素投影 + 浅紫/粉紫渐变标题栏 + 右上角 <code>[_] [□] [×]</code> 像素三按钮）：</li><li><strong>左侧主教学窗（<code>x = 128..1260, y = 76..732</code>）</strong>：展示实时动态示波器、硬件连线、寄存器动画、或语法高亮 Keil 代码窗（浅奶油白/极浅粉紫底，高对比紫/蓝/绿/橙/红彩笔图形）。</li><li><strong>右侧主播镜头窗 <code>STREAM_CAM</code>（<code>x = 1296..1846, y = 76..732</code>）</strong>：固定放置高清 <strong>零抖动像素哈基米</strong>（说话 4 帧口型 + 自然眨眼 + 按台词情绪自动切换 20 大表情），下方可放章节进度胶囊与实时状态灯（如 <code>LIVE ● 72MHz</code>）。</li><li><strong>底部聊天对话窗 <code>CHAT</code>（<code>x = 128..1846, y = 766..1036</code>）</strong>：复古像素标题栏 + 清晰大号同步中文字幕（<code>哈基米：</code> 前缀）+ 闪烁像素鼠标光标 / 跳动小三角，绝不与上方两个窗口重叠！</li></ul>
+<hr />
+<h2>4. 🎙️ 默认语音合成规范：豆包 3.0 团子 · 台湾腔模式（整段连读）</h2>
+<p>为彻底消除逐句拼接的机械停顿，<strong>默认使用 <code>Doubao-Seed-TTS-3.0</code> 整段/整幕连续合成</strong>，并用原生 <code>alignment</code> 字词级时间戳驱动字幕与动画：</p>
+<ul><li><strong>凭证环境变量</strong>：<code>VOLC_SPEECH_API_KEY</code>（火山引擎「豆包语音」控制台的 Speech API Key，绝不硬编码入库）</li><li><strong>Endpoint</strong>：<code>POST https://openspeech.bytedance.com/api/v3/text-to-speech/multi_female_tuanzi_v3_uranus_bigtts/streaming</code></li><li><strong>Header</strong>：<code>Authorization: Bearer &lt;VOLC_SPEECH_API_KEY&gt;</code></li><li><strong>默认核心请求体</strong>：</li></ul>
+<div class="code-card"><div class="code-bar"><span class="code-lang">json</span><button class="copy-btn">📋 一键复制</button></div><pre><code>{
+  &quot;text&quot;: &quot;整段完整自然口语台词（不要把 STM32 / USART / PWM 拆成空格字母！）&quot;,
+  &quot;model_id&quot;: &quot;doubao-seed-tts-3.0&quot;,
+  &quot;language_code&quot;: &quot;auto&quot;,
+  &quot;output_format&quot;: { &quot;format&quot;: &quot;mp3&quot;, &quot;sample_rate&quot;: 24000, &quot;bit_rate&quot;: 64000 },
+  &quot;voice_settings&quot;: {
+    &quot;speed&quot;: 1.03,
+    &quot;volume&quot;: 1.0,
+    &quot;pitch&quot;: 0,
+    &quot;instructions&quot;: [&quot;地道可爱的台湾腔，温柔元气、自然活泼的科普讲解&quot;]
+  },
+  &quot;enable_subtitle&quot;: true
+}</code></pre></div>
+<ul><li><strong>失败处理铁律（禁止静默降级）</strong>：若未检测到 <code>VOLC_SPEECH_API_KEY</code>，或豆包 3.0 语音接口调用失败（如鉴权失效、余额不足、限流或接口报错），<strong>必须立即中断视频创作并第一时间向用户反馈具体报错原因</strong>（缺 Key 时可弹出 <code>&lt;credential-card&gt;</code> 引导补录），<strong>严禁擅自自动降级为 <code>edge-tts</code> 或静音版</strong>，须等用户明确指示后再继续。</li></ul>
+<hr />
+<h2>5. 标准化云端制片流程（AI 必须严格遵循）</h2>
+<h3>Step 0：开拍前确认风格（如用户未指定）</h3>
+<ul><li><strong>视觉风格</strong>（单选）：</li><li><code>(Recommended) 旮旯game 像素风格（Y2K 粉紫复古桌面 + STREAM_CAM 像素哈基米）</code></li><li><code>清新极简白板手绘风（浅色护眼纸白底 #F8FAFC + 柔和彩笔板书）</code></li><li><code>现代 B 站科普卡片风（深蓝圆角卡片 + 语法高亮代码窗）</code></li><li><code>赛博霓虹示波器风（纯黑网格底 + 荧光发光波形）</code></li><li><strong>讲解方式</strong>（单选）：</li><li><code>(Recommended) 豆包 3.0 台湾腔团子整段连读 + 同步字幕</code></li><li><code>免费 edge-tts 配音 + 同步字幕</code></li><li><code>纯画面 + 同步中文字幕（静音版）</code></li></ul>
+<h3>Step 1：环境自检 &amp; 排版铁律</h3>
+<ul><li>确保 <code>python3</code>、<code>PIL (Pillow)</code>、<code>ffmpeg</code>、<code>NotoSansCJK-Bold.ttc</code> 就绪。</li><li><strong>严禁在 Pillow 中绘制彩色 Emoji</strong>（会变 <code>☒</code> 方框），一律改用 <code>[×]</code>、<code>[✓]</code>、<code>[!]</code>、<code>★</code>、<code>◆</code>、<code>●</code>、<code>→</code>、<code>•</code>。</li><li><strong>防重叠原则</strong>：所有弹窗严格分区域留白，底栏字幕区绝不遮挡主教学窗与 <code>STREAM_CAM</code> 窗。</li></ul>
+<h3>Step 2：先抽帧肉眼质检，再压制 1080p 并内联播放</h3>
+<ol><li>先运行 <code>--preview</code> 抽取各镜头关键帧 PNG，用 <code>view_file</code> 肉眼确认无重叠、无乱码、像素哈基米表情与配色完美。</li><li>质检通过后用 <code>FFmpeg</code> 压制最终成片（<code>-c:v libx264 -pix_fmt yuv420p -movflags +faststart</code>，长视频采用多进程分批渲染）。</li><li>完成后在回复中<strong>直接用 <code>![标题](/绝对路径/xxx.mp4)</code> 内联嵌入播放器</strong>（如用户要求存云端硬盘，上传至 Google Drive <code>STM32_HAL_哈基米科普视频合集</code>）。</li></ol>
+      <nav class="pager">
+        <div><a href="哈基米_init.html">⬅️ 上一篇：🐱 哈基米学习协议 (init)</a></div>
+        <div><a href="videos-README.html">下一篇：📺 科普动画合集目录 ➡️</a></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

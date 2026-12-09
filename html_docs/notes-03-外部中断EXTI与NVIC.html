@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03. 外部中断EXTI与NVIC · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link active" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>03. 外部中断（EXTI）与 NVIC</h1>
+<blockquote>中断让 CPU 不再“死盯”按键：平时安心在 <code>while(1)</code> 里干别的，引脚电平一跳变，硬件立刻“拍 CPU 肩膀”优先处理。</blockquote>
+<hr />
+<h2>1. 上升沿（Rising）vs 下降沿（Falling）</h2>
+<ul><li><strong>上升沿（Rising Edge）</strong>：电平从 <strong>低（0V）→ 高（3.3V）</strong> 跳变的瞬间。</li><li>适用：按键一端接 <code>3.3V</code>、引脚配置为 <strong>下拉输入（Pull-down）</strong>。</li><li><strong>下降沿（Falling Edge）</strong>：电平从 <strong>高（3.3V）→ 低（0V）</strong> 跳变的瞬间。</li><li>适用：按键一端接 <code>GND</code>、引脚配置为 <strong>上拉输入（Pull-up）</strong>（最常见！）。</li><li><strong>双边沿（Rising/Falling）</strong>：按下和松开都会触发中断。</li></ul>
+<hr />
+<h2>2. HAL 库中断的“三步接力”回调机制</h2>
+<p>很多初学者看不懂 HAL 库为什么不在 <code>EXTI0_IRQHandler()</code> 里直接写代码，其实 HAL 帮你做了非常优雅的封装：</p>
+<div class="code-card"><div class="code-bar"><span class="code-lang">text</span><button class="copy-btn">📋 一键复制</button></div><pre><code>① PA0 按键按下（下降沿）
+      ▼
+② 硬件自动跳转到 stm32f1xx_it.c 里的 EXTI0_IRQHandler()
+      ▼  (里面调用 HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_0)，自动清除中断标志位！)
+③ 自动调用回调函数 HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)</code></pre></div>
+<ul><li>HAL 库源码里给 <code>HAL_GPIO_EXTI_Callback</code> 加了 <strong><code>__weak</code>（弱定义）</strong> 修饰符，默认是个空函数。</li><li>你只要在 <code>main.c</code> 里<strong>重写一个一模一样名字的函数</strong>，编译器就会自动用你写的版本顶替默认空函数！</li><li><strong>好处</strong>：不用自己查寄存器清中断标志位，而且代码全留在 <code>main.c</code> 里，CubeMX 重新生成工程也不会丢。</li></ul>
+<hr />
+<h2>3. NVIC 中断优先级（谁先插队？）</h2>
+<p><strong>NVIC（嵌套向量中断控制器）</strong> 负责管理所有中断的轻重缓急。STM32 有两个优先级概念（<strong>数字越小，优先级越高！</strong>）：</p>
+<ol><li><strong>抢占优先级（Preemption Priority）</strong>：能不能<strong>打断别人</strong>。高抢占优先级的中断可以打断正在执行的低抢占优先级中断（中断嵌套）。</li><li><strong>响应优先级（Subpriority）</strong>：如果两个中断<strong>同时到达</strong>且抢占优先级相同，谁先排队执行（不能互相打断）。</li></ol>
+<blockquote>⚠️ <strong>新手头号避坑</strong>：<br />SysTick 滴答定时器的默认抢占优先级是 <strong>15（最低）</strong>。如果你在外部中断回调函数里调用了 <strong><code>HAL_Delay()</code></strong>，由于外部中断抢占优先级比 SysTick 高，SysTick 永远抢不到 CPU，<code>uwTick</code> 不会加 1，程序就会<strong>永久死锁卡死</strong>！<br /><strong>铁律：中断回调函数里只置标志位或翻转引脚，绝对不放 <code>HAL_Delay()</code>！</strong></blockquote>
+<hr />
+<h2>4. STM32CubeMX + Keil MDK 实战：<code>PA0</code> 外部中断控制 <code>PC13</code> LED</h2>
+<h3>CubeMX 配置 3 步走</h3>
+<ol><li>点 <code>PA0</code> → 选择 <strong><code>GPIO_EXTI0</code></strong>。</li><li>左侧 <code>System Core -&gt; GPIO</code> → 点 <code>PA0</code>：</li><li><code>GPIO mode</code>：选择 <strong><code>External Interrupt Mode with Falling edge trigger detection</code></strong>（下降沿触发）</li><li><code>GPIO Pull-up/Pull-down</code>：选择 <strong><code>Pull-up</code></strong>（上拉）</li><li>左侧 <code>System Core -&gt; NVIC</code> → 勾选 <strong><code>EXTI line0 interrupt</code></strong>（<strong>最容易忘的一步！不勾选中断不会生效！</strong>）。</li></ol>
+<h3>Keil MDK 核心代码（写在 <code>main.c</code> 最底部的 <code>USER CODE BEGIN 4</code> 区域）</h3>
+<div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>/* USER CODE BEGIN 4 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+  // 判断是不是 PA0 触发的中断（因为多个引脚可能共用同一个回调函数）
+  if (GPIO_Pin == GPIO_PIN_0)
+  {
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); // 翻转板载 LED（快进快出！）
+  }
+}
+/* USER CODE END 4 */</code></pre></div>
+<hr />
+<h2>5. 本关 HAL 库高频中断函数百宝箱</h2>
+<div class="table-wrap"><table><thead><tr><th>函数</th><th>作用说明</th></tr></thead><tbody><tr><td><code>HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)</code></td><td><strong>最常用</strong>：用户重写的外部中断回调函数</td></tr><tr><td><code>HAL_NVIC_SetPriority(IRQn, Preempt, Sub)</code></td><td>设置某个中断的抢占优先级和响应优先级（CubeMX 自动生成）</td></tr><tr><td><code>HAL_NVIC_EnableIRQ(IRQn)</code></td><td>使能某个中断通道（如 <code>EXTI0_IRQn</code>）</td></tr><tr><td><code>HAL_NVIC_DisableIRQ(IRQn)</code></td><td>临时关闭某个中断通道（进入关键临界区时常用）</td></tr></tbody></table></div>
+      <nav class="pager">
+        <div><a href="notes-02-时钟树RCC与SysTick.html">⬅️ 上一篇：02. 时钟树RCC与SysTick</a></div>
+        <div><a href="notes-04-定时器TIM与PWM.html">下一篇：04. 定时器TIM与PWM ➡️</a></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

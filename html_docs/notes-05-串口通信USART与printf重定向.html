@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05. 串口USART与printf重定向 · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link active" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>05. 串口通信（USART）与 <code>printf</code> 重定向</h1>
+<blockquote><strong>学习平台</strong>：STM32F103C8T6（蓝板）+ STM32CubeMX + Keil MDK<br /><strong>状态</strong>：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + Keil 实操代码模板已备好，待接 USB 转 TTL 模块上板验收</blockquote>
+<hr />
+<h2>1. 硬件连线与异步 8N1 数据帧</h2>
+<h3>1.1 3 根灵魂线（交叉相连 + 共地）</h3>
+<ul><li><strong><code>TX</code>（发） ↔ <code>RX</code>（收）</strong>：STM32 <code>USART1</code> 默认引脚为 <strong><code>PA9 (TX)</code></strong>、<strong><code>PA10 (RX)</code></strong>，接 USB 转 TTL 模块时必须交叉：</li><li><code>PA9 (TX)</code> → 模块 <code>RXD</code></li><li><code>PA10 (RX)</code> → 模块 <code>TXD</code></li><li><code>GND</code> → 模块 <code>GND</code>（<strong>必须共地</strong>，统一 0V 参考点；若 ST-Link 已供电，模块 <code>3.3V/5V</code> 可不接以防电源冲突）</li><li><strong>为什么叫“异步（Asynchronous）”？</strong>  </li></ul>
+<p>没有时钟线，双方提前约定好同一节拍——<strong>波特率（Baud Rate）</strong>，最常用 <strong><code>115200 bps</code></strong>（1 bit ≈ <code>8.68 µs</code>）。</p>
+<h3>1.2 经典 <code>8N1</code> 一帧（发 1 字节 = 传 10 bit）</h3>
+<ol><li><strong>空闲态</strong>：电线保持高电平 <code>1</code>（3.3V）。</li><li><strong>起始位（Start）</strong>：拉低 <code>0</code> 持续 1 bit，提醒接收端开始计时。</li><li><strong>数据位（8 bit）</strong>：<strong>LSB 低位先发</strong>（从 <code>D0</code> 发到 <code>D7</code>），无校验位（<code>N</code> = None）。</li><li><strong>停止位（Stop）</strong>：拉高 <code>1</code> 持续 1 bit 收尾。</li><li>接收端在检测到起始位下降沿后，按波特率节拍在每个 bit 的<strong>正中间</strong>采样电平。</li></ol>
+<hr />
+<h2>2. 发送方向：<code>HAL_UART_Transmit</code> 硬件寄存器 ↔ HAL 源码映射</h2>
+<h3>2.1 硬件 4 大核心零件</h3>
+<ul><li><strong><code>USART1-&gt;DR</code>（物理双抽屉）</strong>：虽然只有一个寄存器地址，但<strong>写 <code>DR</code></strong> 走发送抽屉 <code>TDR</code>，<strong>读 <code>DR</code></strong> 走接收抽屉 <code>RDR</code>，因此支持<strong>全双工</strong>同时收发。</li><li><strong>发送移位寄存器（接 <code>PA9</code>）</strong>：自动把 <code>TDR</code> 里的字节吸走，加上起始位/停止位，按 <code>USART1-&gt;BRR</code> 波特率节拍逐 bit 推出。</li><li><strong><code>USART1-&gt;SR</code> 的 <code>TXE</code> 位</strong>：<code>TDR</code> 抽屉空了硬件自动置 <code>1</code>；CPU 写 <code>DR</code> 自动清 <code>0</code>。</li><li><strong><code>USART1-&gt;SR</code> 的 <code>TC</code> 位</strong>：<code>TDR</code> 空 <strong>且</strong> 移位寄存器把最后一位停止位也彻底推出后，硬件才置 <code>1</code>。</li></ul>
+<h3>2.2 源码 ↔ 硬件执行流程</h3>
+<div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>// HAL_UART_Transmit(&amp;huart1, pData, Size, Timeout) 核心逻辑：
+while (huart-&gt;TxXferCount &gt; 0U)
+{
+    // 1. 等硬件 SR.TXE == 1（TDR 空了立刻塞下一个字节，实现字节间无缝衔接）
+    UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TXE, RESET, tickstart, Timeout);
+    // 2. 写 USART1-&gt;DR（即 TDR），硬件自动清 TXE 并移位发送
+    huart-&gt;Instance-&gt;DR = (*pData++ &amp; 0xFF);
+    huart-&gt;TxXferCount--;
+}
+// 3. 全部塞完后，等硬件 SR.TC == 1（确认最后 1 bit 彻底离开 PA9，防止截断）
+UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TC, RESET, tickstart, Timeout);</code></pre></div>
+<h3>2.3 <code>printf</code> 重定向（劫持 <code>fputc</code>）</h3>
+<ul><li><code>printf</code> 负责格式化拼接字符串，每拼好一个字符就交给底层 <code>fputc()</code> 投递。</li><li>重写 <code>fputc</code> 调用 <code>HAL_UART_Transmit</code>，即可把 <code>printf</code> 重定向到 <code>USART1</code>。</li><li>⚠️ <strong>Keil 必避深坑</strong>：必须在魔术棒（Options for Target）→ <code>Target</code> 页勾选 <strong><code>Use MicroLIB</code></strong>，否则标准 C 库会触发半主机模式（Semihosting）导致程序卡死！</li></ul>
+<hr />
+<h2>3. 接收方向：<code>HAL_UART_Receive_IT</code> 硬件寄存器 ↔ HAL 源码映射</h2>
+<h3>3.1 硬件 4 大核心零件（门铃机制）</h3>
+<ul><li><strong>接收移位寄存器（接 <code>PA10</code>）</strong>：把串行波形拼成 1 字节，倒进 <code>USART1-&gt;DR</code>（接收抽屉 <code>RDR</code>）。</li><li><strong><code>USART1-&gt;SR</code> 的 <code>RXNE</code> 位</strong>：<code>DR</code> 一进货硬件自动置 <code>1</code>；CPU 读走 <code>DR</code> 硬件自动清 <code>0</code>。</li><li><strong><code>USART1-&gt;CR1</code> 的 <code>RXNEIE</code> 位</strong>：接收非空中断总开关（门铃开关）。</li></ul>
+<h3>3.2 源码 ↔ 硬件 5 步全流程</h3>
+<ol><li><strong><code>main()</code> 中调用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1)</code></strong>：</li><li>记录缓冲区地址 <code>&amp;rxByte</code> 和倒计时 <code>RxXferCount = 1</code>；</li><li>执行 <code>__HAL_UART_ENABLE_IT(huart, UART_IT_RXNE)</code> → 把 <strong><code>USART1-&gt;CR1</code> 的 <code>RXNEIE</code> 置 <code>1</code></strong>（打开门铃），随后立刻返回。</li><li><strong>电脑发来 1 字节</strong>：硬件自动收齐 → 倒进 <code>DR</code> → 拉高 <code>SR.RXNE = 1</code> → 触发 NVIC。</li><li><strong>进入 <code>USART1_IRQHandler()</code></strong> → 调用 <code>HAL_UART_IRQHandler(&amp;huart1)</code> → <code>UART_Receive_IT(huart)</code>。</li><li><strong>HAL 源码读 <code>DR</code> + 关门铃 + 调回调</strong>：</li><li><code>*huart-&gt;pRxBuffPtr = (uint8_t)(huart-&gt;Instance-&gt;DR &amp; 0xFF);</code>（读走字节，硬件自动清 <code>RXNE</code>）；</li><li><code>--huart-&gt;RxXferCount == 0</code> 时，执行 <strong><code>__HAL_UART_DISABLE_IT(huart, UART_IT_RXNE)</code></strong>（将 <code>CR1.RXNEIE</code> 清 <code>0</code> 关掉门铃，防止溢出踩内存！）；</li><li>调用 <code>__weak</code> 回调 <code>HAL_UART_RxCpltCallback(huart)</code>。</li><li><strong>在 <code>HAL_UART_RxCpltCallback</code> 中</strong>：</li><li><strong>快进快出</strong>：只做开关灯 + 置 <code>volatile uint8_t rxFlag = 1</code>，<strong>严禁在中断里直接 <code>printf</code> 或 <code>HAL_Delay()</code></strong>；</li><li><strong>灵魂最后一行</strong>：必须再次调用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1)</code>，把 <code>CR1.RXNEIE</code> 重新置 <code>1</code>（门铃重新上膛），否则只能收到第 1 个字符！</li></ol>
+<hr />
+<h2>4. CubeMX + Keil 实操清单与 <code>main.c</code> 代码模板</h2>
+<h3>4.1 配置要点</h3>
+<ol><li><strong>SYS</strong>：<code>Debug</code> → <code>Serial Wire</code>；<strong>RCC</strong>：<code>HSE</code> → <code>72 MHz</code>；<strong>GPIO</strong>：<code>PC13</code> → <code>GPIO_Output</code>。</li><li><strong>Connectivity → USART1</strong>：<code>Mode</code> → <code>Asynchronous</code>（<code>115200</code>, <code>8 Bits</code>, <code>None</code>, <code>1 Stop Bit</code>）；<code>NVIC Settings</code> → <strong>勾选 <code>USART1 global interrupt</code></strong>。</li><li><strong>Keil</strong>：魔术棒 → <code>Target</code> → <strong>勾选 <code>Use MicroLIB</code></strong>。</li></ol>
+<h3>4.2 <code>Core/Src/main.c</code> 保护区代码</h3>
+<div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>/* USER CODE BEGIN Includes */
+#include &lt;stdio.h&gt;
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PV */
+uint8_t rxByte = 0;
+volatile uint8_t rxFlag = 0;
+/* USER CODE END PV */
+
+/* USER CODE BEGIN 2 */
+HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); // PC13 默认灭
+printf(&quot;Hajimi STM32 USART1 Ready! Send &#x27;1&#x27;(ON) or &#x27;0&#x27;(OFF)\r\n&quot;);
+HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1);            // 第 1 次打开接收中断门铃
+/* USER CODE END 2 */
+
+/* USER CODE BEGIN WHILE */
+while (1)
+{
+    if (rxFlag == 1)
+    {
+        rxFlag = 0;
+        if (rxByte == &#x27;1&#x27;) {
+            printf(&quot;CMD=&#x27;1&#x27; -&gt; PC13 LED ON!\r\n&quot;);
+        } else if (rxByte == &#x27;0&#x27;) {
+            printf(&quot;CMD=&#x27;0&#x27; -&gt; PC13 LED OFF!\r\n&quot;);
+        } else {
+            printf(&quot;Unknown CMD: &#x27;%c&#x27; (0x%02X)\r\n&quot;, rxByte, rxByte);
+        }
+    }
+    /* USER CODE END WHILE */
+    /* USER CODE BEGIN 3 */
+}
+/* USER CODE END 3 */
+
+/* USER CODE BEGIN 4 */
+int fputc(int ch, FILE *f)
+{
+    HAL_UART_Transmit(&amp;huart1, (uint8_t *)&amp;ch, 1, HAL_MAX_DELAY);
+    return ch;
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart-&gt;Instance == USART1)
+    {
+        if (rxByte == &#x27;1&#x27;) {
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); // 低电平亮
+        } else if (rxByte == &#x27;0&#x27;) {
+            HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);   // 高电平灭
+        }
+        rxFlag = 1;
+        HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1); // 重新打开 CR1.RXNEIE 门铃！
+    }
+}
+/* USER CODE END 4 */</code></pre></div>
+<hr />
+<h2>5. 🧰 HAL 串口高频函数百宝箱</h2>
+<div class="table-wrap"><table><thead><tr><th>函数</th><th>模式</th><th>一句话用法</th></tr></thead><tbody><tr><td><code>HAL_UART_Transmit(&amp;huart1, buf, len, timeout)</code></td><td>轮询发送</td><td>阻塞等到发完或超时，<code>printf</code> 重定向最常用</td></tr><tr><td><code>HAL_UART_Transmit_IT(&amp;huart1, buf, len)</code></td><td>中断发送</td><td>非阻塞，全发完触发 <code>HAL_UART_TxCpltCallback</code></td></tr><tr><td><code>HAL_UART_Transmit_DMA(&amp;huart1, buf, len)</code></td><td>DMA 发送</td><td>大批量高速发送零打扰 CPU</td></tr><tr><td><code>HAL_UART_Receive(&amp;huart1, buf, len, timeout)</code></td><td>轮询接收</td><td>阻塞死等，主循环少用</td></tr><tr><td><code>HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1)</code></td><td>中断接收</td><td>收到指定字节触发 <code>HAL_UART_RxCpltCallback</code>，<strong>回调末尾必重调</strong></td></tr><tr><td><code>HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, buf, maxLen)</code></td><td>空闲中断+DMA</td><td>不定长字符串接收神器，线路空闲自动触发回调</td></tr></tbody></table></div>
+      <nav class="pager">
+        <div><a href="notes-04-定时器TIM与PWM.html">⬅️ 上一篇：04. 定时器TIM与PWM</a></div>
+        <div><a href="notes-06-ADC与DAC原理预习.html">下一篇：06. ADC与DAC原理预习 ➡️</a></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

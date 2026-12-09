@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32F103C8T6 HAL 离线考核代码手册 v2（按 main.c 分块版）</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+      /* Part colors */
+      --p-inc: #a78bfa;
+      --p-pv: #22d3ee;
+      --p-init: #4ade80;
+      --p-loop: #fbbf24;
+      --p-cb: #fb7185;
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+      --p-inc: #7c3aed;
+      --p-pv: #0891b2;
+      --p-init: #16a34a;
+      --p-loop: #d97706;
+      --p-cb: #e11d48;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .badge-offline {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-input {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; width: 220px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Legend Strip */
+    .legend-bar {
+      max-width: 1280px; margin: 12px auto 0; padding: 0 16px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    /* Layout */
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 235px 1fr; gap: 18px; padding: 14px 16px 24px;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+      .search-input { width: 170px; }
+    }
+    .sidebar {
+      position: sticky; top: 66px; align-self: start; max-height: calc(100vh - 84px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-title {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      letter-spacing: 0.04em; margin: 4px 6px 8px;
+    }
+    .nav-link {
+      display: block; text-decoration: none; color: var(--text); padding: 7px 9px;
+      border-radius: 8px; font-size: 13px; margin-bottom: 3px;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .main { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+    .section-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; box-shadow: var(--shadow); scroll-margin-top: 72px;
+    }
+    .sec-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .sec-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .tag {
+      font-size: 12px; padding: 2px 8px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600;
+    }
+    .tag.warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .tag.danger { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
+
+    .note-box {
+      background: var(--surface-2); border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 9px 12px; font-size: 13px; margin-bottom: 12px;
+    }
+    .note-box.warn { border-left-color: var(--warn); }
+
+    /* Sub-group title inside a section */
+    .sub-heading {
+      font-size: 14px; font-weight: 700; color: var(--accent);
+      margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px dashed var(--border);
+    }
+    .sub-heading:first-of-type { margin-top: 6px; }
+
+    /* Part Snippet Card */
+    .part-box {
+      margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+      border-left-width: 4px;
+    }
+    .part-box:last-child { margin-bottom: 0; }
+    .part-inc  { border-left-color: var(--p-inc); }
+    .part-pv   { border-left-color: var(--p-pv); }
+    .part-init { border-left-color: var(--p-init); }
+    .part-loop { border-left-color: var(--p-loop); }
+    .part-cb   { border-left-color: var(--p-cb); }
+
+    .part-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 7px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .part-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .part-badge {
+      font-weight: 700; padding: 2px 7px; border-radius: 5px; font-size: 12px;
+      background: rgba(255,255,255,0.08);
+    }
+    .part-inc  .part-badge { color: var(--p-inc); }
+    .part-pv   .part-badge { color: var(--p-pv); }
+    .part-init .part-badge { color: var(--p-init); }
+    .part-loop .part-badge { color: var(--p-loop); }
+    .part-cb   .part-badge { color: var(--p-cb); }
+    .part-slot { font-family: monospace; color: #94a3b8; font-size: 12px; }
+    .part-desc { color: #e2e8f0; font-weight: 600; }
+
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+
+    pre {
+      margin: 0; padding: 11px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.52; color: var(--code-text); tab-size: 4;
+    }
+
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px; margin-bottom: 12px;
+    }
+    .mini-card {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 13px;
+    }
+    .mini-card b { color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+    th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+    .hidden { display: none !important; }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>🐱 STM32F103C8T6 HAL 离线考核代码手册 v2</span>
+      <span class="badge-offline">100% 离线 · 按 main.c 位置严格分块</span>
+    </div>
+    <div class="controls">
+      <input id="searchBox" class="search-input" type="text" placeholder="🔍 搜：非阻塞按键 / PWM / ADC / printf..." />
+      <a href="index.html" class="btn" style="text-decoration:none;border-color:var(--accent);color:var(--accent);">📚 全部笔记文档站</a>
+      <button id="themeBtn" class="btn">☀️ 切换亮/暗色</button>
+    </div>
+  </header>
+
+  <!-- Color Legend for main.c paste locations -->
+  <div class="legend-bar">
+    <span style="color: var(--muted); font-weight: 700;">main.c 粘贴位置色标：</span>
+    <span class="pill"><span class="dot" style="background:var(--p-inc)"></span>📘 头文件/宏 (Includes / PD)</span>
+    <span class="pill"><span class="dot" style="background:var(--p-pv)"></span>📦 全局变量 (PV)</span>
+    <span class="pill"><span class="dot" style="background:var(--p-init)"></span>🚀 主函数初始化 (BEGIN 2)</span>
+    <span class="pill"><span class="dot" style="background:var(--p-loop)"></span>🔄 主循环 / 定时任务 (WHILE)</span>
+    <span class="pill"><span class="dot" style="background:var(--p-cb)"></span>⚡ 回调函数 / 功能函数 (BEGIN 4)</span>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-title">模块导航（全分块）</div>
+      <a class="nav-link" href="#sec-00">🛡️ 00. 考前 CubeMX 必勾清单</a>
+      <a class="nav-link" href="#sec-01">💡 01. GPIO 点灯 & 阻塞按键</a>
+      <a class="nav-link" href="#sec-key">🔘 01b. 非阻塞按键模板（短/长按）</a>
+      <a class="nav-link" href="#sec-02">⏱️ 02. SysTick 非阻塞定时任务</a>
+      <a class="nav-link" href="#sec-03">⚡ 03. 外部中断 EXTI 框架</a>
+      <a class="nav-link" href="#sec-04">🎚️ 04. 定时器 TIM & PWM 电机</a>
+      <a class="nav-link" href="#sec-05">📡 05. 串口 printf & 中断收发</a>
+      <a class="nav-link" href="#sec-06">📊 06. ADC 采样 & 均值滤波</a>
+      <a class="nav-link" href="#sec-combo">🔥 综合模板：ADC+PWM+串口</a>
+      <a class="nav-link" href="#sec-api">🧰 附录：高频 API 速查表</a>
+    <div class="side-title" style="margin-top:12px;">跳转全套笔记</div>
+      <a class="nav-link" href="index.html">🏠 返回总览首页</a>
+      <a class="nav-link" href="notes-04-定时器TIM与PWM.html">📖 04. TIM 与 PWM 笔记</a>
+      <a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">📖 05. 串口与 printf 笔记</a>
+      <a class="nav-link" href="notes-06-ADC与DAC原理预习.html">📖 06. ADC 原理笔记</a>
+      <a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表与自测</a>
+    </aside>
+
+    <main class="main">
+      <!-- 00 -->
+      <section id="sec-00" class="section-card" data-keywords="cubemx 防变砖 serial wire 72mhz rcc nvic microlib 保护区">
+        <div class="sec-header">
+          <h2 class="sec-title">🛡️ 00. 考前新建工程 CubeMX + Keil 必勾 6 项</h2>
+          <span class="tag danger">先查这 6 项再写代码</span>
+        </div>
+        <div class="grid-2">
+          <div class="mini-card"><b>1. 防变砖</b><br><code>SYS → Debug</code> 必选 <b>Serial Wire</b>！</div>
+          <div class="mini-card"><b>2. 72MHz 黄金时钟</b><br><code>RCC → HSE</code> 选 <b>Crystal/Ceramic</b>；时钟树 HSE 8MHz → PLL ×9 → <b>HCLK 72MHz</b>。</div>
+          <div class="mini-card"><b>3. 代码保护区</b><br>按本手册色标，把代码放进对应的 <code>/* USER CODE BEGIN/END */</code> 之间。</div>
+          <div class="mini-card"><b>4. 中断必开 NVIC</b><br>用了 EXTI / TIM 中断 / USART 接收中断，务必在 <b>NVIC</b> 页打勾！</div>
+          <div class="mini-card"><b>5. printf 必勾 MicroLIB</b><br>Keil 魔术棒 → <code>Target</code> → 勾选 <b>Use MicroLIB</b>，不勾必卡死！</div>
+          <div class="mini-card"><b>6. 硬件红线</b><br><code>PC13</code> 低电平亮；ADC 引脚 <b>绝不超 3.3V</b>；驱动板/USB转TTL 必须 <b>共地 GND</b>！</div>
+        </div>
+      </section>
+
+      <!-- 01 -->
+      <section id="sec-01" class="section-card" data-keywords="gpio led pc13 点灯 宏定义 阻塞 按键 消抖">
+        <div class="sec-header">
+          <h2 class="sec-title">💡 01. GPIO 输出点灯 & 简单阻塞按键</h2>
+          <span class="tag">PC13 低电平亮 · 按键 Pull-up</span>
+        </div>
+        <div class="note-box">
+          <b>CubeMX 配置</b>：<code>PC13</code> → <code>GPIO_Output</code>；按键引脚（如 <code>PA0</code> 另一端接 GND）→ <code>GPIO_Input</code> + <b>Pull-up（上拉）</b>。
+        </div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📘 宏定义区</span>
+              <span class="part-slot">USER CODE BEGIN PD</span>
+              <span class="part-desc">LED 开关与翻转宏（写代码不易写反高低电平）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 板载 LED 接在 PC13，低电平(RESET)点亮，高电平(SET)熄灭 */
+#define LED_ON()      HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET)
+#define LED_OFF()     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)
+#define LED_TOGGLE()  HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13)</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">简单阻塞式按键扫描（20ms 消抖 + 等松手）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/**
+ * @brief  阻塞式按键扫描（适合简单单任务程序；多任务请用下一节的非阻塞按键！）
+ * @param  GPIOx / GPIO_Pin : 按键所在引脚，例如 (GPIOA, GPIO_PIN_0)
+ * @retval 1 = 检测到一次有效按下；0 = 未按下
+ */
+uint8_t Key_Scan_Block(GPIO_TypeDef *GPIOx, uint16_t GPIO_Pin)
+{
+    if (HAL_GPIO_ReadPin(GPIOx, GPIO_Pin) == GPIO_PIN_RESET) // 1. 读到低电平（按下）
+    {
+        HAL_Delay(20); // 2. 延时 20ms 跳过机械抖动
+        if (HAL_GPIO_ReadPin(GPIOx, GPIO_Pin) == GPIO_PIN_RESET) // 3. 再次确认真的按下了
+        {
+            while (HAL_GPIO_ReadPin(GPIOx, GPIO_Pin) == GPIO_PIN_RESET); // 4. 死等松手
+            HAL_Delay(20); // 5. 松手消抖
+            return 1;      // 返回有效触发
+        }
+    }
+    return 0;
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">在 while(1) 中调用按键控制 LED</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (Key_Scan_Block(GPIOA, GPIO_PIN_0)) // 【改这里】换成你的按键引脚
+{
+    LED_TOGGLE(); // 按一下翻转一次 LED
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 01b NEW: Non-blocking Key State Machine -->
+      <section id="sec-key" class="section-card" data-keywords="非阻塞按键 状态机 短按 长按 消抖 hal_gettick 不卡顿 定时任务">
+        <div class="sec-header">
+          <h2 class="sec-title">🔘 01b. 非阻塞按键示例模板（零 HAL_Delay，支持短按 + 长按！）</h2>
+          <span class="tag">考场高分神技 · 绝不卡顿呼吸灯/串口</span>
+        </div>
+        <div class="note-box">
+          <b>原理一句话</b>：靠 <code>HAL_GetTick()</code> 每 <b>10ms</b> 偷看一眼按键电平，用 4 个状态（空闲 → 消抖 → 按下计时 → 等松手）完成消抖和短/长按判断，<b>全程不用 HAL_Delay 和 while 死等</b>，完全不耽误 LED、PWM、ADC、串口同时跑！<br>
+          <b>CubeMX 配置</b>：按键引脚（如 <code>PA0</code> 接 GND）配 <code>GPIO_Input</code> + <b>Pull-up（上拉）</b>，无需开中断！
+        </div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📘 宏定义与事件枚举</span>
+              <span class="part-slot">USER CODE BEGIN PD</span>
+              <span class="part-desc">改引脚、改长按阈值全在这里改</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 【改这里】按键引脚配置（假设按键一端接 PA0，另一端接 GND，CubeMX 配 Pull-up） */
+#define KEY_PORT          GPIOA
+#define KEY_PIN           GPIO_PIN_0
+#define KEY_IS_PRESSED()  (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET)
+
+#define KEY_SCAN_MS       10    // 每 10ms 扫描一次按键
+#define KEY_DEBOUNCE_CNT  2     // 消抖次数：2 × 10ms = 20ms
+#define KEY_LONG_CNT      80    // 长按阈值：80 × 10ms = 800ms
+
+/* 按键事件定义 */
+#define KEY_EVENT_NONE    0     // 无按键事件
+#define KEY_EVENT_SHORT   1     // 短按事件（松手时触发）
+#define KEY_EVENT_LONG    2     // 长按事件（按住超过 800ms 立刻触发）</code></pre>
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">按键状态机私有变量 + 10ms 定时节拍变量</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint32_t tickKeyScan = 0;  // 记录上次扫描按键的时间戳(ms)
+uint8_t  keyState    = 0;  // 状态机当前状态：0空闲 1消抖 2按下计时 3长按后等松手
+uint16_t keyHoldCnt  = 0;  // 按住持续了几个 10ms</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">每 10ms 调用一次的非阻塞按键状态机函数</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/**
+ * @brief  非阻塞按键状态机（必须每 10ms 调用一次，内部零延时！）
+ * @retval KEY_EVENT_NONE(0) / KEY_EVENT_SHORT(1) / KEY_EVENT_LONG(2)
+ */
+uint8_t Key_Process_10ms(void)
+{
+    uint8_t pressed = KEY_IS_PRESSED(); // 读取当前是否按下(1=按下, 0=松开)
+
+    switch (keyState)
+    {
+        case 0: // 【状态 0：空闲】等待按键按下
+            if (pressed)
+            {
+                keyHoldCnt = 0;
+                keyState   = 1; // 进入消抖态
+            }
+            break;
+
+        case 1: // 【状态 1：消抖】确认连续按住满 20ms
+            if (pressed)
+            {
+                if (++keyHoldCnt >= KEY_DEBOUNCE_CNT)
+                {
+                    keyHoldCnt = 0;
+                    keyState   = 2; // 消抖通过！进入按下计时态
+                }
+            }
+            else
+            {
+                keyState = 0; // 只是毛刺抖动，退回空闲
+            }
+            break;
+
+        case 2: // 【状态 2：按下计时】区分短按还是长按
+            if (pressed)
+            {
+                if (++keyHoldCnt >= KEY_LONG_CNT) // 按住满 800ms！
+                {
+                    keyState = 3; // 切到等松手态，防止一直重复触发长按
+                    return KEY_EVENT_LONG; // 🔥 返回长按事件！
+                }
+            }
+            else // 还没到 800ms 就松手了 → 判定为短按！
+            {
+                keyState = 0;
+                return KEY_EVENT_SHORT;    // 🔥 返回短按事件！
+            }
+            break;
+
+        case 3: // 【状态 3：长按已触发】静静等用户松手，不阻塞主循环
+            if (!pressed)
+            {
+                keyState = 0; // 松手了，回到空闲等待下一次按键
+            }
+            break;
+    }
+    return KEY_EVENT_NONE;
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环 / 定时任务区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">每 10ms 驱动一次状态机，拿到事件立刻干活</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 每 10ms 执行一次非阻塞按键扫描（完全不影响其他定时任务！） */
+if (HAL_GetTick() - tickKeyScan >= KEY_SCAN_MS)
+{
+    tickKeyScan = HAL_GetTick();
+    uint8_t ev = Key_Process_10ms();
+
+    if (ev == KEY_EVENT_SHORT)
+    {
+        // 【改这里】短按要干的事：例如翻转 LED / 切换工作模式
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+    else if (ev == KEY_EVENT_LONG)
+    {
+        // 【改这里】长按 800ms 要干的事：例如电机急停 / 数值清零
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); // 熄灭 LED
+    }
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section id="sec-02" class="section-card" data-keywords="systick hal_gettick 非阻塞 定时任务 时间片 多任务 周期">
+        <div class="sec-header">
+          <h2 class="sec-title">⏱️ 02. SysTick 非阻塞定时任务框架（取代 HAL_Delay）</h2>
+          <span class="tag">无符号减法防溢出 · 多任务并行</span>
+        </div>
+        <div class="note-box">
+          <b>用法</b>：想让几个任务按不同周期同时跑（比如 500ms 闪灯 + 200ms 采样 + 10ms 扫按键），给每个任务配一个 <code>uint32_t tickXxx</code> 变量放进 <code>while(1)</code> 即可！
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">每个定时任务对应一个上次执行时间戳</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint32_t tickTask1 = 0; // 任务 1 时间戳（例如 500ms 心跳灯）
+uint32_t tickTask2 = 0; // 任务 2 时间戳（例如 200ms 采样/打印）</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环 / 定时任务区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">多路非阻塞定时任务模板（放在 while(1) 里面）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint32_t now = HAL_GetTick(); // 获取开机至今的毫秒数
+
+/* 定时任务 1：每 500ms 执行一次 */
+if (now - tickTask1 >= 500)   // ⚠️ 必须用减法，防止 49 天溢出出错
+{
+    tickTask1 = now;
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); // 【改这里】任务 1 内容
+}
+
+/* 定时任务 2：每 200ms 执行一次 */
+if (now - tickTask2 >= 200)
+{
+    tickTask2 = now;
+    // 【改这里】任务 2 内容（如读 ADC、调 PWM、串口打印等）
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section id="sec-03" class="section-card" data-keywords="exti 外部中断 callback 按键中断 nvic volatile 下降沿">
+        <div class="sec-header">
+          <h2 class="sec-title">⚡ 03. 外部中断（EXTI）分块框架</h2>
+          <span class="tag warn">中断回调里严禁 HAL_Delay</span>
+        </div>
+        <div class="note-box warn">
+          <b>CubeMX 配置</b>：引脚（如 <code>PA0</code>）选 <code>GPIO_EXTI0</code> → <b>Falling edge（下降沿）</b> + <b>Pull-up（上拉）</b> → <code>NVIC</code> 勾选 <b>EXTI line0 interrupt</b>。
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">中断与主循环通信标志位（必加 volatile）+ 防抖时间戳</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>volatile uint8_t extiFlag = 0; // 中断置 1，主循环清 0（volatile 防编译器优化）
+uint32_t lastExtiTick     = 0; // 用于 150ms 非阻塞软件防抖</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 中断回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">重写 HAL_GPIO_EXTI_Callback（快进快出，只贴便利贴！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 不需要手动调用！PA0 下降沿到来时由 HAL 中断系统自动回调 */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == GPIO_PIN_0) // 【改这里】确认是哪个引脚触发的中断
+    {
+        uint32_t now = HAL_GetTick();
+        if (now - lastExtiTick > 150) // 150ms 防抖（严禁写 HAL_Delay！）
+        {
+            lastExtiTick = now;
+            extiFlag = 1; // 贴便利贴，通知主循环去干耗时活
+        }
+    }
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环响应区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">在 while(1) 中检测到标志位后安全处理</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (extiFlag == 1)
+{
+    extiFlag = 0; // 先撕掉便利贴，避免重复触发
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); // 【改这里】中断后要做的动作
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section id="sec-04" class="section-card" data-keywords="tim 定时器中断 pwm 呼吸灯 直流电机 调速 psc arr ccr">
+        <div class="sec-header">
+          <h2 class="sec-title">🎚️ 04. 定时器（TIM）中断 & PWM 呼吸灯 / 电机调速</h2>
+          <span class="tag">72MHz 参数表 + 严格分块</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>目标用途（72MHz 定时器时钟）</th><th>PSC</th><th>ARR</th><th>周期 / 频率</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>1ms / 10ms / 1s 定时中断</b></td><td><code>71</code> / <code>719</code> / <code>7199</code></td><td><code>999</code> / <code>999</code> / <code>9999</code></td><td>1ms / 10ms / 1s</td></tr>
+            <tr><td><b>LED 呼吸灯 PWM</b></td><td><code>71</code></td><td><code>999</code></td><td>1 kHz（占空比 0~999）</td></tr>
+            <tr><td><b>直流电机无啸叫 PWM</b></td><td><code>0</code></td><td><code>3999</code></td><td><b>18 kHz</b>（占空比 0~3999）</td></tr>
+          </tbody>
+        </table>
+
+        <div class="sub-heading">模块 4A：TIM2 周期定时中断（CubeMX 选 Internal Clock + 勾 NVIC TIM2）</div>
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">定时到达标志位</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>volatile uint8_t tim2TickFlag = 0; // TIM2 溢出一次置 1</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">⚠️ 必须手写启动！CubeMX 的 Init 不会自动启动定时器</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_TIM_Base_Start_IT(&htim2); // 启动 TIM2 并使能溢出更新中断</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 中断回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">TIM 溢出回调函数（务必判断是哪个定时器！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM2) // 【必写】区分 TIM2/TIM3/TIM4
+    {
+        tim2TickFlag = 1; // 或直接做极简动作：HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+}</code></pre>
+        </div>
+
+        <div class="sub-heading">模块 4B：TIM2 CH1 (PA0) PWM 呼吸灯 / 电机调速</div>
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">呼吸灯占空比变量（用有符号 int16_t 防无符号下溢爆闪！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>int16_t  pwmVal     = 0;  // 当前 CCR 值（必须是有符号数，防减到 0 以下变 65535）
+int16_t  pwmStep    = 10; // 每次步进幅度
+uint32_t tickBreath = 0;  // 非阻塞呼吸灯定时时间戳</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">启动 TIM2 通道 1 的 PWM 硬件输出</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); // 启动 PA0 的 PWM 波形输出</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环 / 定时任务区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">每 10ms 非阻塞更新一次呼吸灯亮度（不卡顿！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 假设 CubeMX 配了 ARR = 999；每 10ms 改变一次占空比 */
+if (HAL_GetTick() - tickBreath >= 10)
+{
+    tickBreath = HAL_GetTick();
+    pwmVal += pwmStep;
+    if (pwmVal >= 999) { pwmVal = 999; pwmStep = -10; } // 到顶折返变暗
+    if (pwmVal <= 0)   { pwmVal = 0;   pwmStep = 10;  } // 到底折返变亮
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, (uint16_t)pwmVal);
+}</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">直流电机 0~100% 通用调速封装（自动适配任意 ARR）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/**
+ * @brief  按百分比设置 PWM 占空比（适合电机调速 / LED 调光）
+ * @param  percent : 0 ~ 100（0=停止，100=全速）
+ */
+void PWM_SetPercent(uint8_t percent)
+{
+    if (percent > 100) percent = 100;                         // 限幅防越界
+    uint32_t arr = __HAL_TIM_GET_AUTORELOAD(&htim2);          // 自动读当前 ARR
+    uint32_t ccr = (arr * percent) / 100UL;                   // 算出对应 CCR
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);        // 写入硬件寄存器
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf fputc microlib receive_it 接收中断 回调">
+        <div class="sec-header">
+          <h2 class="sec-title">📡 05. 串口（USART1）printf 重定向 & 中断接收控灯</h2>
+          <span class="tag">PA9=TX · PA10=RX · 115200 8N1</span>
+        </div>
+        <div class="note-box warn">
+          <b>CubeMX + Keil 必查</b>：<code>USART1 → Asynchronous</code>（115200 8N1）→ 勾 <b>NVIC USART1 global interrupt</b>；Keil 魔术棒 → Target 勾 <b>Use MicroLIB</b>；接线 <b>TXD↔PA10、RXD↔PA9、GND↔GND</b>。
+        </div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📘 头文件区</span>
+              <span class="part-slot">USER CODE BEGIN Includes</span>
+              <span class="part-desc">使用 printf / strcmp 必须包含的头文件</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>#include &lt;stdio.h&gt;   // printf 与 FILE 依赖
+#include &lt;string.h&gt;  // 若要做字符串指令比较(strcmp)则加上</code></pre>
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">串口单字节接收变量 + 主循环通知标志位</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint8_t          rxByte = 0; // 存放刚从 USART1->DR 收到的 1 字节
+volatile uint8_t rxFlag = 0; // 门卫贴给主循环的便利贴：1 = 有新字符到达</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">开机打印欢迎语 + 第 1 次打开串口接收中断门铃</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); // 开机先灭掉 PC13
+printf("STM32 USART1 Ready! Send '1'(ON) or '0'(OFF)\r\n");
+HAL_UART_Receive_IT(&huart1, &rxByte, 1); // ⚠️ 必须写：第 1 次打开 CR1.RXNEIE 门铃！</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环响应区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">在 while(1) 中安全调用 printf 回显（不要在中断里 printf！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (rxFlag == 1)
+{
+    rxFlag = 0; // 先撕掉便利贴
+    if (rxByte == '1')      printf("CMD='1' -> LED ON!\r\n");
+    else if (rxByte == '0') printf("CMD='0' -> LED OFF!\r\n");
+    else                    printf("Recv: '%c' (0x%02X)\r\n", rxByte, rxByte);
+}</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 回调 / 重定向函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">fputc 重定向 + 接收完成中断回调（末尾必重调 Receive_IT！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 1. printf 底层重定向（Keil 必须勾选 Use MicroLIB！） */
+int fputc(int ch, FILE *f)
+{
+    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
+    return ch;
+}
+
+/* 2. 串口收满 1 字节自动进入此回调（快进快出！） */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART1)
+    {
+        if (rxByte == '1')      HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); // 亮
+        else if (rxByte == '0') HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);   // 灭
+        rxFlag = 1; // 贴便利贴让主循环去 printf
+
+        // 🔥 灵魂最后一行：重新把门铃挂上，不写就只能收到第 1 个字节！
+        HAL_UART_Receive_IT(&huart1, &rxByte, 1);
+    }
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 06 -->
+      <section id="sec-06" class="section-card" data-keywords="adc 模数转换 电压 电位器 校准 均值滤波 calibration getvalue">
+        <div class="sec-header">
+          <h2 class="sec-title">📊 06. ADC 模数转换（单通道采样 + 上电校准 + 均值滤波）</h2>
+          <span class="tag danger">输入电压严禁超 3.3V</span>
+        </div>
+        <div class="note-box">
+          <b>CubeMX 配置</b>：<code>Analog → ADC1</code> 勾 <b>IN1 (PA1)</b>（避开 PA0 的 TIM2_CH1）；时钟树确认 <b>ADC Prescaler = ÷6（12MHz ≤ 14MHz）</b>；<code>Sampling Time</code> 选 <b>55.5 Cycles</b> 或 <b>239.5 Cycles</b>。
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">存放 ADC 原始值、换算电压及采样定时节拍</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint16_t adcRaw     = 0;    // 12 位原始数字值 (0 ~ 4095)
+float    adcVoltage = 0.0f; // 换算后的真实电压 (0.00V ~ 3.30V)
+uint32_t tickAdc    = 0;    // 非阻塞定时采样时间戳</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">F103 上电硬件自校准（开机调用 1 次，大幅提精度）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_ADCEx_Calibration_Start(&hadc1); // 启动 ADC1 硬件内部自校准</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">封装好的单次读 / 均值滤波 / 读电压函数，直接复用</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 单次轮询读取 12 位原始值 (0 ~ 4095) */
+uint16_t ADC1_ReadRaw(void)
+{
+    HAL_ADC_Start(&hadc1);                            // 1. 启动一次转换
+    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) // 2. 等转换完成(微秒级)
+    {
+        return (uint16_t)HAL_ADC_GetValue(&hadc1);    // 3. 读出 0~4095 结果
+    }
+    return 0;
+}
+
+/* 连续采样 N 次取平均（消除电位器/电源抖动，推荐 N=10） */
+uint16_t ADC1_ReadAverage(uint8_t times)
+{
+    uint32_t sum = 0;
+    for (uint8_t i = 0; i < times; i++)
+    {
+        sum += ADC1_ReadRaw();
+    }
+    return (uint16_t)(sum / times);
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环 / 定时任务区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">每 200ms 采集一次并换算电压</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (HAL_GetTick() - tickAdc >= 200)
+{
+    tickAdc    = HAL_GetTick();
+    adcRaw     = ADC1_ReadAverage(10);          // 采 10 次求均值
+    adcVoltage = (adcRaw * 3.3f) / 4095.0f;     // 换算成 0.00V ~ 3.30V
+    // printf("ADC=%4u | V=%.2fV\r\n", adcRaw, adcVoltage); // 若开了串口可取消注释
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- COMBO -->
+      <section id="sec-combo" class="section-card" data-keywords="综合 万能 模板 adc pwm 电机 串口 电位器 调速">
+        <div class="sec-header">
+          <h2 class="sec-title">🔥 综合考场模板：电位器 ADC → PWM 调速 + 串口打印（分块版）</h2>
+          <span class="tag">PA0=PWM · PA1=ADC · PA9/10=串口 · PC13=LED</span>
+        </div>
+        <div class="note-box">
+          直接把下面 4 块分别粘进 <code>main.c</code> 的 4 个保护区，即可实现：<b>20ms 丝滑拧旋钮调速 + 500ms 串口打印电压与占空比 + 心跳灯闪烁</b>，全非阻塞！
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">控制任务 + 打印任务的变量与时间戳</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint32_t tickCtrl  = 0;    // 20ms 调速任务时间戳
+uint32_t tickPrint = 0;    // 500ms 打印任务时间戳
+uint16_t rawVal    = 0;    // ADC 均值 (0~4095)
+float    voltVal   = 0.0f; // 电压值 (0~3.3V)
+uint8_t  dutyPct   = 0;    // PWM 占空比百分比 (0~100%)</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">校准 ADC + 启动 PWM + 打印开机提示</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_ADCEx_Calibration_Start(&hadc1);      // 1. ADC 上电自校准
+HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); // 2. 启动 PA0 的 PWM 输出
+printf("=== ADC + PWM + UART Ready ===\r\n");</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环 / 定时任务区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">双定时任务：20ms 调速 + 500ms 打印与心跳灯</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint32_t now = HAL_GetTick();
+
+/* 任务 1：每 20ms 读电位器并更新 PWM 占空比 */
+if (now - tickCtrl >= 20)
+{
+    tickCtrl = now;
+    uint32_t sum = 0;
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        HAL_ADC_Start(&hadc1);
+        HAL_ADC_PollForConversion(&hadc1, 10);
+        sum += HAL_ADC_GetValue(&hadc1);
+    }
+    rawVal  = (uint16_t)(sum / 8);
+    voltVal = (rawVal * 3.3f) / 4095.0f;
+    dutyPct = (uint8_t)((rawVal * 100UL) / 4095UL);
+
+    uint32_t arr = __HAL_TIM_GET_AUTORELOAD(&htim2);
+    __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, (arr * dutyPct) / 100UL);
+}
+
+/* 任务 2：每 500ms 翻转心跳灯 + 串口上报数据 */
+if (now - tickPrint >= 500)
+{
+    tickPrint = now;
+    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    printf("ADC=%4u | V=%.2fV | PWM=%3u%%\r\n", rawVal, voltVal, dutyPct);
+}</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 回调 / 重定向函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">printf 重定向（记得在 Includes 加 #include &lt;stdio.h&gt;）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>int fputc(int ch, FILE *f)
+{
+    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
+    return ch;
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- API -->
+      <section id="sec-api" class="section-card" data-keywords="api 速查表 总结 函数 回调函数">
+        <div class="sec-header">
+          <h2 class="sec-title">🧰 附录：HAL 高频 API 一眼速查表</h2>
+          <span class="tag">考前扫一眼</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>模块</th><th>核心 API / 回调函数</th><th>放在 main.c 哪里 / 一句话说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>GPIO</b></td><td><code>HAL_GPIO_WritePin / TogglePin / ReadPin</code></td><td><code>WHILE</code> / <code>BEGIN 2</code>：写高低电平 / 翻转 / 读按键</td></tr>
+            <tr><td><b>SysTick</b></td><td><code>HAL_GetTick()</code></td><td><code>WHILE</code>：非阻塞定时核心，严禁在中断里调 <code>HAL_Delay</code></td></tr>
+            <tr><td><b>EXTI</b></td><td><code>HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)</code></td><td><code>BEGIN 4</code>：外部中断回调，判断引脚 + 置 <code>volatile</code> 标志位</td></tr>
+            <tr><td><b>TIM 中断</b></td><td><code>HAL_TIM_Base_Start_IT(&amp;htim2)</code><br><code>HAL_TIM_PeriodElapsedCallback(htim)</code></td><td><code>BEGIN 2</code> 启动 / <code>BEGIN 4</code> 回调（必判 <code>htim-&gt;Instance</code>）</td></tr>
+            <tr><td><b>TIM PWM</b></td><td><code>HAL_TIM_PWM_Start(&amp;htim2, TIM_CHANNEL_1)</code><br><code>__HAL_TIM_SET_COMPARE(&amp;htim2, CH, ccr)</code></td><td><code>BEGIN 2</code> 启动 / <code>WHILE</code> 动态改占空比</td></tr>
+            <tr><td><b>USART</b></td><td><code>HAL_UART_Transmit</code> / <code>HAL_UART_Receive_IT</code><br><code>HAL_UART_RxCpltCallback(huart)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 回调（<b>末尾必重调 Receive_IT！</b>）</td></tr>
+            <tr><td><b>ADC</b></td><td><code>HAL_ADCEx_Calibration_Start(&amp;hadc1)</code><br><code>HAL_ADC_Start / PollForConversion / GetValue</code></td><td><code>BEGIN 2</code> 自校准 / <code>BEGIN 4</code> 封装读取 <code>0~4095</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast">✅ 已复制到剪贴板！</div>
+
+  <script>
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const box = btn.closest('.part-box');
+        const codeEl = box.querySelector('pre code');
+        const slot = box.querySelector('.part-slot')?.textContent || '';
+        const text = codeEl.innerText;
+        let success = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); success = true; }
+          catch (e) { success = fallbackCopy(text); }
+        } else {
+          success = fallbackCopy(text);
+        }
+        if (success) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast(`✅ 已复制！请粘到 main.c 的 ${slot}`);
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1500);
+        } else {
+          showToast('⚠️ 浏览器禁止自动复制，请手动全选复制');
+        }
+      });
+    });
+
+    const searchBox = document.getElementById('searchBox');
+    const sections = document.querySelectorAll('.section-card');
+    searchBox.addEventListener('input', () => {
+      const q = searchBox.value.trim().toLowerCase();
+      sections.forEach(sec => {
+        if (!q) { sec.classList.remove('hidden'); return; }
+        const hay = (sec.dataset.keywords + ' ' + sec.innerText).toLowerCase();
+        sec.classList.toggle('hidden', !hay.includes(q));
+      });
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+    });
+  </script>
+</body>
+</html>

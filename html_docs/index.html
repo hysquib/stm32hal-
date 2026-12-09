@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏠 总览首页 (README) · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link active" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>STM32F103C8T6 HAL 库学习笔记</h1>
+<p>本仓库记录从零开始学习 <strong>STM32F103C8T6</strong>（ARM Cortex-M3）与 <strong>ST 官方 HAL 库</strong> 的问答式学习笔记、核心知识点总结与常用代码模板。</p>
+<ul><li><strong>开发环境</strong>：STM32CubeMX + Keil MDK（ARM）</li><li><strong>硬件平台</strong>：STM32F103C8T6 最小系统板 + ST-Link 调试器</li><li><strong>新对话快速接力（Skill）</strong>：<a href="哈基米_init.html">哈基米_init.md</a>（新开对话让 AI 读取此文件即可无缝延续 Galgame 问答风格与当前进度）</li><li><strong>科普视频生成（Skill）</strong>：<a href="哈基米视频_init.html">哈基米视频_init.md</a>（遇到抽象概念时，直接在云端对话读取此文件即可现做现播 1080p 科普动画视频）</li><li><strong>初学者科普动画合集</strong>：<a href="videos-README.html">videos/README.md</a>（EP00 ~ EP09 全套 13 部 1080p Y2K 像素风哈基米深度精讲 + 2 部独立实战专题视频，可直接下载分享！）</li><li><strong>一页纸复习总表</strong>：<a href="notes-复习总表-HAL高频API与核心问答速查.html">复习总表-HAL高频API与核心问答速查.md</a>（含 00~04 课全部高频 API、十大避坑铁律与折叠自测题）</li><li><strong>考场离线代码手册（HTML）</strong>：<a href="STM32_HAL_离线考核速查代码手册.html">STM32_HAL_离线考核速查代码手册.html</a>（<strong>100% 离线零外链</strong>，按 <code>main.c</code> 保护区 5 色分块 + 非阻塞按键模板 + 一键复制）</li><li><strong>全套离线可视化网页文档站</strong>：<a href="./html_docs/index.html">html_docs/index.html</a>（将仓库全部 17 篇 Markdown 笔记/题库 + 考场代码手册统一打包为 18 个可互相跳转的离线 HTML 网页！）</li></ul>
+<hr />
+<h2>1. STM32F103C8T6 核心参数速查</h2>
+<div class="table-wrap"><table><thead><tr><th>参数项</th><th>规格说明</th></tr></thead><tbody><tr><td><strong>内核</strong></td><td>32 位 ARM Cortex-M3，最高主频 <strong>72 MHz</strong></td></tr><tr><td><strong>存储</strong></td><td><strong>64 KB Flash</strong>（程序存储）、<strong>20 KB SRAM</strong>（运行内存）</td></tr><tr><td><strong>供电电压</strong></td><td>2.0 V ~ 3.6 V（典型值 <strong>3.3 V</strong>；部分数字 IO 支持 5V 容忍，标注 <code>FT</code>，模拟引脚不耐 5V）</td></tr><tr><td><strong>GPIO</strong></td><td>LQFP48 封装，共 <strong>37 个</strong> 通用 IO（PA0~PA15, PB0~PB15, PC13~PC15 等）</td></tr><tr><td><strong>定时器</strong></td><td>1 个高级定时器（TIM1）+ 3 个通用定时器（TIM2/3/4）+ SysTick + 2 个看门狗（IWDG/WWDG）</td></tr><tr><td><strong>通信接口</strong></td><td>3 × USART、2 × SPI、2 × I2C、1 × CAN、1 × USB 2.0 Full Speed</td></tr><tr><td><strong>ADC</strong></td><td>2 × 12 位 ADC（共 10 个外部通道：PA0~PA7, PB0~PB1）</td></tr><tr><td><strong>DMA</strong></td><td>1 个 DMA 控制器（DMA1，共 <strong>7 个通道</strong>）</td></tr><tr><td><strong>调试接口</strong></td><td>SWD（PA13 <code>SWDIO</code> / PA14 <code>SWCLK</code>）与 JTAG</td></tr></tbody></table></div>
+<hr />
+<h2>2. 学习路线图与进度</h2>
+<ul><li><span class="chk done">☑</span> <strong>00. 环境搭建与认知</strong>：CubeMX + IDE 环境配置、<a href="notes-00-芯片基础与HAL库架构.html">芯片基础与 HAL 库架构</a></li><li><span class="chk done">☑</span> <strong>01. GPIO 输出与输入</strong>：<a href="notes-01-GPIO输出与点亮LED.html">GPIO 输出与点亮 LED（PC13）</a>、<a href="notes-01b-GPIO输入与按键消抖.html">GPIO 输入与按键消抖</a></li><li><span class="chk done">☑</span> <strong>02. 时钟树（RCC）与滴答定时器</strong>：<a href="notes-02-时钟树RCC与SysTick.html">时钟树 RCC 与 SysTick</a></li><li><span class="chk done">☑</span> <strong>03. 外部中断（EXTI）与 NVIC</strong>：<a href="notes-03-外部中断EXTI与NVIC.html">外部中断 EXTI 与 NVIC</a></li><li><span class="chk done">☑</span> <strong>04. 定时器（TIM）基础与 PWM</strong>：<a href="notes-04-定时器TIM与PWM.html">定时器 TIM 与 PWM 呼吸灯</a>（已蓝板实操验收 PWM 呼吸灯 + 直流电机调速 ✅）</li><li><span class="chk done">☑</span> <strong>05. 串口通信（USART）</strong>：<a href="notes-05-串口通信USART与printf重定向.html">串口通信 USART 与 printf 重定向</a>（8N1 帧、收发硬件寄存器 ↔ HAL 源码全通、<code>printf</code> 重定向与接收中断已学完 ✅；待接 USB 转 TTL 上板验收）</li><li><span class="chk">☐</span> <strong>06. 模数转换（ADC）</strong>：<a href="notes-06-ADC与DAC原理预习.html">ADC 与 DAC 原理预习</a>（下一关 🚀：原理已通 ✅，准备实操单/多通道采样与电位器联动）</li><li><span class="chk">☐</span> <strong>07. DMA 直接内存访问</strong>：外设到内存高速搬运、解放 CPU</li><li><span class="chk">☐</span> <strong>08. I2C 与 SPI 总线</strong>：驱动 OLED 屏幕（SSD1306）、EEPROM 或外部 Flash</li><li><span class="chk">☐</span> <strong>09. 综合小项目实战</strong>：结合多个外设完成完整应用</li></ul>
+<hr />
+<h2>3. 阶段实战项目题库</h2>
+<ul><li><span class="chk">☐</span> <strong>项目 01</strong>：<a href="projects-01-多模式状态指示灯.html">多模式状态指示灯（非阻塞状态机）</a> — <code>GPIO + RCC 72MHz + SysTick + EXTI</code></li><li><span class="chk">☐</span> <strong>项目 02</strong>：<a href="projects-02-非阻塞按键识别器.html">非阻塞按键识别器（短按 / 长按 / 双击）</a> — <code>TIM 10ms 定时中断 + 按键状态机</code></li><li><span class="chk">☐</span> <strong>项目 03</strong>：<a href="projects-03-智能无极调光台灯与心跳灯.html">智能无极调光台灯 + 系统心跳灯</a> — <code>TIM PWM + 非阻塞呼吸灯 + 双定时器协作</code></li><li><span class="chk">☐</span> <strong>项目 04</strong>：<a href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">PWM 进阶玩法（音乐盒 / 舵机云台）</a> — <code>动态修改 ARR / 50Hz 舵机缓动</code></li></ul>
+<hr />
+<h2>4. 官方权威参考文档</h2>
+<ul><li><strong>Datasheet (数据手册)</strong>：<a href="https://www.st.com/resource/en/datasheet/stm32f103c8.pdf" target="_blank" rel="noopener">STM32F103x8 / STM32F103xB Datasheet</a> — 查引脚定义、电气特性、外设资源</li><li><strong>Reference Manual (参考手册)</strong>：RM0008 — 查外设内部原理与寄存器详解</li><li><strong>HAL/LL 手册</strong>：<a href="https://www.st.com/resource/en/user_manual/um1850-description-of-stm32f1-hal-and-lowlayer-drivers-stmicroelectronics.pdf" target="_blank" rel="noopener">UM1850 - Description of STM32F1 HAL and low-layer drivers</a> — 查 HAL 库 API 函数说明</li></ul>
+      <nav class="pager">
+        <div></div>
+        <div><a href="STM32_HAL_离线考核速查代码手册.html">下一篇：🔥 考场代码手册 v2 (分块复制) ➡️</a></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

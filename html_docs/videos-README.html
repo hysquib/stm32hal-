@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📺 科普动画合集目录 · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link active" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>🎬 STM32F103C8T6 HAL 库零基础科普动画合集（Y2K 像素风 哈基米 主持）</h1>
+<blockquote>专为 STM32 初学者打造的 <strong>1080p 旮旯game Y2K 粉紫复古桌面像素风 + 豆包 3.0 台湾腔团子连读配音</strong> 深度精讲系列！<br />每一集均包含：<strong>痛点引入 → 硬件底层动画/示波器拆解 → 高频避坑对比 → HAL 核心代码逐行精讲 → 通关打卡总结</strong>。<br />💡 <strong>画质说明</strong>：本仓库 <code>videos/</code> 内提供适配 GitHub 单文件体积限制的 1080p 高效压缩版，方便直接克隆/下载；完整高码率原片同步存档于 Google Drive <code>STM32_HAL_哈基米科普视频合集</code>。</blockquote>
+<h2>📺 全系列深度精讲清单（EP00 ~ EP09 全覆盖）</h2>
+<div class="table-wrap"><table><thead><tr><th>集数</th><th>视频文件</th><th>核心主题</th><th>时长</th></tr></thead><tbody><tr><td><strong>EP00</strong></td><td><a href="./ep00_hal_architecture_y2k_deep_dive.mp4">ep00_hal_architecture_y2k_deep_dive.mp4</a></td><td>芯片基础、C8T6 家底、四大开发流派、轮询/<code>_IT</code>/<code>_DMA</code>、句柄、CubeMX 保护注释与防变砖 SWD、<code>main()</code> 四步骨架</td><td>12m43s</td></tr><tr><td><strong>EP01-A</strong></td><td><a href="./ep01a_gpio_output_led_y2k_deep_dive.mp4">ep01a_gpio_output_led_y2k_deep_dive.mp4</a></td><td>GPIO 输出与点亮 PC13 LED（低电平灌电流、推挽 PP vs 开漏 OD、8 大模式、BSRR 原子操作、3mA 限制）</td><td>13m43s</td></tr><tr><td><strong>EP01-B</strong></td><td><a href="./ep01b_gpio_input_debounce_y2k_deep_dive.mp4">ep01b_gpio_input_debounce_y2k_deep_dive.mp4</a></td><td>GPIO 输入与按键消抖（上拉/下拉/浮空、示波器 5~15ms 弹片抖动、阻塞 → <code>HAL_GetTick</code> → 10ms 状态机演进）</td><td>11m47s</td></tr><tr><td><strong>EP02</strong></td><td><a href="./ep02_rcc_clock_systick_y2k_deep_dive.mp4">ep02_rcc_clock_systick_y2k_deep_dive.mp4</a></td><td>时钟树（RCC）与滴答定时器（四大时钟源、8MHz→72MHz 起飞五步曲、APB1 定时器 ×2 规则、SysTick 无符号减法防溢出）</td><td>13m28s</td></tr><tr><td><strong>EP03</strong></td><td><a href="./ep03_exti_nvic_y2k_deep_dive.mp4">ep03_exti_nvic_y2k_deep_dive.mp4</a></td><td>外部中断（EXTI）与 NVIC（上升/下降沿、16 线同号冲突、HAL 三步回调与 <code>__weak</code>、严禁中断内 <code>HAL_Delay</code> 死锁）</td><td>14m21s</td></tr><tr><td><strong>EP04-A</strong></td><td><a href="./ep04a_tim_base_pwm_y2k_deep_dive.mp4">ep04a_tim_base_pwm_y2k_deep_dive.mp4</a></td><td>定时器（TIM）底层计数与 PWM 实战（<code>PSC/CNT/ARR/CCR</code> 跑道、1s 定时中断、呼吸灯 <code>&lt;=0</code> 防爆闪、18kHz 静音电机与共地）</td><td>15m12s</td></tr><tr><td><strong>EP04-B</strong></td><td><a href="./ep04b_pwm_servo_buzzer_ic_y2k_deep_dive.mp4">ep04b_pwm_servo_buzzer_ic_y2k_deep_dive.mp4</a></td><td><strong>专题加餐</strong>：PWM 进阶实战（50Hz SG90 舵机平滑缓动、无源蜂鸣器动态 <code>ARR</code> 音乐盒、TIM 输入捕获测距、硬件编码器四倍频）</td><td>12m37s</td></tr><tr><td><strong>EP05</strong></td><td><a href="./ep05_usart_printf_y2k_deep_dive.mp4">ep05_usart_printf_y2k_deep_dive.mp4</a></td><td>串口通信（USART）与 <code>printf</code> 重定向深度精讲（帧格式、波特率、轮询/中断/DMA 收发、空闲中断不定长接收）</td><td>09m22s</td></tr><tr><td><strong>EP06</strong></td><td><a href="./ep06_adc_dac_y2k_deep_dive.mp4">ep06_adc_dac_y2k_deep_dive.mp4</a></td><td>模数转换（ADC）与 DAC 平替（12 位 SAR 逐次逼近天平、采样时间与自校准、多通道 DMA、PWM + RC 低通滤波平替 DAC）</td><td>14m11s</td></tr><tr><td><strong>EP07</strong></td><td><a href="./ep07_dma_y2k_deep_dive.mp4">ep07_dma_y2k_deep_dive.mp4</a></td><td>DMA 直接内存访问（搬运四要素、DMA1 七大通道固定映射、Normal vs Circular、HT/TC 双缓冲乒乓机制、M2M 与防野指针）</td><td>12m51s</td></tr><tr><td><strong>EP08-A</strong></td><td><a href="./ep08a_i2c_oled_eeprom_y2k_deep_dive.mp4">ep08a_i2c_oled_eeprom_y2k_deep_dive.mp4</a></td><td><strong>单独精讲</strong>：I2C 总线深度精讲（开漏上拉线与、START/STOP/ACK 波形、7 位地址左移、总线扫描器、SSD1306 OLED 与 AT24C02 页写入）</td><td>13m45s</td></tr><tr><td><strong>EP08-B</strong></td><td><a href="./ep08b_spi_flash_lcd_y2k_deep_dive.mp4">ep08b_spi_flash_lcd_y2k_deep_dive.mp4</a></td><td><strong>单独精讲</strong>：SPI 高速总线深度精讲（四线全双工移位交换、CPOL/CPHA 四模式、W25Q64 Flash 擦写、ST7735 彩屏 18MHz + DMA）</td><td>13m52s</td></tr><tr><td><strong>EP09</strong></td><td><a href="./ep09_project_state_machine_y2k_deep_dive.mp4">ep09_project_state_machine_y2k_deep_dive.mp4</a></td><td><strong>终章实战</strong>：综合小项目与嵌入式非阻塞状态机架构（融合项目 01~04、C8T6 零冲突引脚规划、<code>enum+switch</code> FSM、时间片调度与 EMA 滤波）</td><td>14m15s</td></tr></tbody></table></div>
+<hr />
+<h2>🛠️ 独立实战专题视频</h2>
+<div class="table-wrap"><table><thead><tr><th>专题</th><th>视频文件</th><th>核心主题</th><th>时长</th></tr></thead><tbody><tr><td><strong>专题 01</strong></td><td><a href="./stm32_adc_8ch_mux_guide.mp4">stm32_adc_8ch_mux_guide.mp4</a></td><td>八路模拟循迹/多路复用 ADC 采集实战指南</td><td>01m16s</td></tr><tr><td><strong>专题 02</strong></td><td><a href="./stm32_pid_line_follower.mp4">stm32_pid_line_follower.mp4</a></td><td>STM32 PID 循迹小车闭环控制原理与调参指南</td><td>02m40s</td></tr></tbody></table></div>
+<hr />
+<blockquote>💡 <strong>如何继续扩展本系列？</strong><br />每次遇到新知识点或实战专题，只需告诉云端 AI 读取仓库根目录的 <a href="哈基米视频_init.html">哈基米视频_init.md</a>，即可按默认 Y2K 像素风格 + 豆包 3.0 台湾腔团子配音自动生成下一集 1080p 科普视频！</blockquote>
+      <nav class="pager">
+        <div><a href="哈基米视频_init.html">⬅️ 上一篇：🎬 哈基米视频协议</a></div>
+        <div></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

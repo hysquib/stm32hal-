@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02. 时钟树RCC与SysTick · STM32 HAL 离线学习站</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --code-bg: #0a101d;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(0,0,0,0.28);
+    }
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --ok: #16a34a;
+      --warn: #d97706;
+      --code-bg: #1e293b;
+      --code-text: #f1f5f9;
+      --shadow: 0 4px 14px rgba(15,23,42,0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 14.5px;
+    }
+    code, pre { font-family: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand a { color: var(--text); text-decoration: none; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: var(--ok); border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.9; color: #0b1220; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto; display: grid;
+      grid-template-columns: 260px 1fr; gap: 18px; padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { position: static !important; max-height: none !important; }
+    }
+    .sidebar {
+      position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 82px);
+      overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .side-group {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      margin: 10px 6px 5px; letter-spacing: 0.03em;
+    }
+    .side-group:first-child { margin-top: 2px; }
+    .nav-link {
+      display: block; color: var(--text); padding: 6px 9px; border-radius: 8px;
+      font-size: 13px; margin-bottom: 2px; text-decoration: none;
+    }
+    .nav-link:hover { background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+    .nav-link.active {
+      background: var(--accent-soft); color: var(--accent); font-weight: 700;
+      border-left: 3px solid var(--accent);
+    }
+
+    .article {
+      min-width: 0; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 26px; box-shadow: var(--shadow);
+    }
+    @media (max-width: 640px) { .article { padding: 16px; } }
+    .article h1 { margin-top: 0; font-size: 23px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .article h2 { margin-top: 26px; font-size: 18px; border-bottom: 1px dashed var(--border); padding-bottom: 6px; color: var(--accent); }
+    .article h3 { margin-top: 18px; font-size: 15.5px; }
+    .article p { margin: 10px 0; }
+    .article ul, .article ol { padding-left: 22px; margin: 8px 0; }
+    .article li { margin: 5px 0; }
+    .article hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+    .article code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 5px; font-size: 12.8px; color: var(--accent);
+    }
+    .article blockquote {
+      margin: 12px 0; padding: 10px 14px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); border-radius: 6px; color: var(--text);
+    }
+    .chk { font-weight: 700; color: var(--muted); }
+    .chk.done { color: var(--ok); }
+
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: var(--surface-2); font-weight: 700; }
+
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; background: var(--code-bg);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border); font-size: 12px; color: #94a3b8;
+    }
+    .code-lang { font-family: monospace; font-weight: 700; text-transform: uppercase; }
+    .copy-btn {
+      cursor: pointer; border: 1px solid #475569; background: #1e293b; color: #f8fafc;
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 600;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .code-card pre {
+      margin: 0; padding: 12px 14px; overflow-x: auto; font-size: 13px;
+      line-height: 1.5; color: var(--code-text);
+    }
+    .code-card pre code {
+      background: transparent; border: none; padding: 0; color: inherit; font-size: inherit;
+    }
+
+    .math-inline {
+      font-family: "Cambria Math", Georgia, serif; font-style: italic;
+      padding: 0 3px; color: var(--warn);
+    }
+    .math-block {
+      margin: 12px 0; padding: 10px 14px; text-align: center;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      font-family: "Cambria Math", Georgia, serif; font-size: 15px; color: var(--warn);
+    }
+
+    details {
+      margin: 10px 0; padding: 10px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .pager {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+      margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .pager a {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+      color: var(--text); font-weight: 600; font-size: 13px; text-decoration: none;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+
+    #toast {
+      position: fixed; right: 18px; bottom: 18px; background: var(--ok); color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transform: translateY(8px); transition: all 0.2s ease; z-index: 99;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="index.html">🐱 STM32F103 HAL 离线可视化文档站</a>
+      <span class="badge">100% 离线互跳</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn btn-primary" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2</a>
+      <a class="btn" href="index.html">🏠 首页总览</a>
+      <button id="themeBtn" class="btn">☀️ 亮/暗色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-group">⚡ 核心入口</div>
+<a class="nav-link" href="index.html">🏠 总览首页 (README)</a>
+<a class="nav-link" href="STM32_HAL_离线考核速查代码手册.html">🔥 考场代码手册 v2 (分块复制)</a>
+<div class="side-group">📚 课程笔记（00~06）</div>
+<a class="nav-link" href="notes-00-芯片基础与HAL库架构.html">00. 芯片基础与HAL库架构</a>
+<a class="nav-link" href="notes-01-GPIO输出与点亮LED.html">01. GPIO输出与点亮LED</a>
+<a class="nav-link" href="notes-01b-GPIO输入与按键消抖.html">01b. GPIO输入与按键消抖</a>
+<a class="nav-link active" href="notes-02-时钟树RCC与SysTick.html">02. 时钟树RCC与SysTick</a>
+<a class="nav-link" href="notes-03-外部中断EXTI与NVIC.html">03. 外部中断EXTI与NVIC</a>
+<a class="nav-link" href="notes-04-定时器TIM与PWM.html">04. 定时器TIM与PWM</a>
+<a class="nav-link" href="notes-05-串口通信USART与printf重定向.html">05. 串口USART与printf重定向</a>
+<a class="nav-link" href="notes-06-ADC与DAC原理预习.html">06. ADC与DAC原理预习</a>
+<a class="nav-link" href="notes-复习总表-HAL高频API与核心问答速查.html">📌 复习总表：高频API与自测</a>
+<div class="side-group">🛠️ 实战项目题库</div>
+<a class="nav-link" href="projects-01-多模式状态指示灯.html">项目01. 多模式状态指示灯</a>
+<a class="nav-link" href="projects-02-非阻塞按键识别器.html">项目02. 非阻塞按键识别器</a>
+<a class="nav-link" href="projects-03-智能无极调光台灯与心跳灯.html">项目03. 智能无极调光台灯</a>
+<a class="nav-link" href="projects-04-PWM进阶拓展_音乐盒与舵机云台.html">项目04. 音乐盒与舵机云台</a>
+<div class="side-group">🐱 协议与视频目录</div>
+<a class="nav-link" href="哈基米_init.html">🐱 哈基米学习协议 (init)</a>
+<a class="nav-link" href="哈基米视频_init.html">🎬 哈基米视频协议</a>
+<a class="nav-link" href="videos-README.html">📺 科普动画合集目录</a>
+    </aside>
+    <article class="article">
+      <h1>02. 时钟树（RCC）与滴答定时器（SysTick）</h1>
+<blockquote>时钟是单片机的“心脏”。STM32 为了省电，<strong>所有外设默认都是断电（关闭时钟）的</strong>，用哪个外设就必须先开它的时钟（CubeMX 会自动帮我们生成）。</blockquote>
+<hr />
+<h2>1. 为什么需要时钟树？72MHz 是怎么来的？</h2>
+<p>STM32F103C8T6 最小系统板上焊了一颗 <strong>8 MHz</strong> 的外部高速晶振（<strong>HSE</strong>），但芯片最高主频是 <strong>72 MHz</strong>。<br />在 CubeMX 的 <code>Clock Configuration</code> 中，最经典的满血配置路径是：</p>
+<div class="code-card"><div class="code-bar"><span class="code-lang">text</span><button class="copy-btn">📋 一键复制</button></div><pre><code>HSE 外部晶振 (8 MHz) ──▶ PLL 锁相环 (×9 倍频) ──▶ SYSCLK 系统时钟 (72 MHz)
+                                                       │
+                          ┌────────────────────────────┼────────────────────────────┐
+                          ▼                            ▼                            ▼
+                    AHB / HCLK                   APB2 (高速外设)              APB1 (低速外设)
+                     (72 MHz)                     (72 MHz, ÷1)                 (36 MHz, ÷2)
+                  CPU、内存、DMA              GPIOA~C、USART1、TIM1       TIM2/3/4、USART2/3、I2C</code></pre></div>
+<blockquote>⚠️ <strong>两条铁律</strong>：<br />1. <strong>APB1 总线最高只能跑 36 MHz</strong>（超过会标红报错），所以当 <code>SYSCLK = 72 MHz</code> 时，APB1 必须设为 <strong>÷2 分频</strong>。<br />2. <strong>HSI（内部 8MHz RC 振荡器）</strong> 虽然不用外部晶振，但精度较差，且进入 PLL 前固定 ÷2（最高只能倍频到 64MHz），所以有外部晶振时优先选 <strong>HSE</strong>。</blockquote>
+<h3>CubeMX 配置 72MHz 三步走</h3>
+<ol><li><code>Pinout &amp; Configuration</code> → <code>System Core</code> → <code>RCC</code> → 将 <strong>High Speed Clock (HSE)</strong> 选为 <strong><code>Crystal/Ceramic Resonator</code></strong>（启用外部 8MHz 晶振）。</li><li>切换到顶部 <strong><code>Clock Configuration</code></strong> 标签页。</li><li>直接在 <code>HCLK (MHz)</code> 输入框里敲 <strong><code>72</code></strong> 然后按回车，CubeMX 会自动帮你算好 <code>HSE → PLL ×9 → 72MHz</code> 和 <code>APB1 ÷2 = 36MHz</code>！</li></ol>
+<hr />
+<h2>2. 滴答定时器（SysTick）与 <code>HAL_GetTick()</code> 非阻塞定时</h2>
+<p><code>HAL_Init()</code> 会自动把 Cortex-M3 内核自带的 <strong>SysTick</strong> 配置成每 <strong>1 ms</strong> 产生一次中断，并让全局变量 <code>uwTick</code> 加 1。</p>
+<ul><li><code>HAL_Delay(500)</code>：本质是死等 <code>uwTick</code> 增加 500，期间 CPU <strong>什么别的都干不了（阻塞）</strong>。</li><li><code>HAL_GetTick()</code>：直接返回当前的 <code>uwTick</code>（开机至今的毫秒数），用来写 <strong>非阻塞定时</strong>，让 CPU 一边等 LED 闪烁、一边还能灵敏响应按键！</li></ul>
+<h3>非阻塞闪烁 LED 代码模板（告别 <code>HAL_Delay</code> 卡死！）</h3>
+<div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>  /* USER CODE BEGIN 2 */
+  uint32_t last_tick = 0; // 记录上次翻转 LED 的时刻
+  /* USER CODE END 2 */
+
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+    // 每隔 500ms 翻转一次 PC13，全程不阻塞 CPU！
+    if (HAL_GetTick() - last_tick &gt;= 500)
+    {
+      last_tick = HAL_GetTick();
+      HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
+    }
+
+    // 这里可以同时放其他任务（比如按键扫描），完全不会被 500ms 卡住！
+    /* USER CODE END WHILE */
+  }</code></pre></div>
+<blockquote>💡 用 <code>HAL_GetTick() - last_tick &gt;= 500</code>（无符号减法）即使 <code>uint32_t</code> 在约 49.7 天后溢出回零，依然能准确计时，是嵌入式经典写法！</blockquote>
+<hr />
+<h2>3. HAL 库高频系统与时钟函数百宝箱</h2>
+<div class="table-wrap"><table><thead><tr><th>函数 / 宏</th><th>作用说明</th></tr></thead><tbody><tr><td><code>HAL_Init()</code></td><td>复位外设、初始化 Flash 接口与 1ms SysTick 滴答定时器（<code>main</code> 第一句）</td></tr><tr><td><code>HAL_Delay(ms)</code></td><td>毫秒级阻塞延时（注意：<strong>不要在中断回调函数里调用</strong>，否则可能死锁！）</td></tr><tr><td><code>HAL_GetTick()</code></td><td>获取系统启动以来的毫秒数（<code>uint32_t</code>），非阻塞定时神器</td></tr><tr><td><code>HAL_RCC_GetSysClockFreq()</code></td><td>运行时获取当前 <code>SYSCLK</code> 频率（单位 Hz，如 <code>72000000</code>）</td></tr><tr><td><code>HAL_RCC_GetHCLKFreq()</code></td><td>获取 AHB (<code>HCLK</code>) 频率</td></tr><tr><td><code>HAL_RCC_GetPCLK1Freq()</code></td><td>获取 APB1 外设总线频率（如 <code>36000000</code>）</td></tr><tr><td><code>HAL_RCC_GetPCLK2Freq()</code></td><td>获取 APB2 外设总线频率（如 <code>72000000</code>）</td></tr><tr><td><code>__HAL_RCC_GPIOC_CLK_ENABLE()</code></td><td>开启指定外设的时钟（CubeMX 会在 <code>MX_GPIO_Init</code> 等函数里自动生成）</td></tr></tbody></table></div>
+<hr />
+<h2>4. 底层原理剥洋葱：时钟到底是怎么一层层运作起来的？</h2>
+<h3>第一层（物理层）：时钟本质上是“极其规律的方波”</h3>
+<ul><li>在电路里，时钟信号就是一根电线上不断在 <strong>0V 和 3.3V 之间周期性跳变的方波</strong>（<code>0 → 1 → 0 → 1</code>）。</li><li><strong>8 MHz</strong> 的意思是：这根线 <strong>1 秒钟跳变 800 万次</strong>；<strong>72 MHz</strong> 就是 <strong>1 秒钟跳变 7200 万次</strong>。</li><li><strong>晶振（HSE）怎么产生方波？</strong> 最小系统板上那颗银色金属小方块叫<strong>石英晶振</strong>。石英晶体有<strong>压电效应</strong>：给它通电，它就会像音叉一样以极其精准的物理固有频率（8 MHz）震动，芯片内部的起振电路把这种震动整形成方波。</li><li><strong>内部 RC（HSI）是什么？</strong> 芯片内部用电阻和电容拼出来的振荡电路，不用外接元件就能响，但受温度影响大（不准）。</li></ul>
+<h3>第二层（数字电路层）：没有时钟，CPU 和寄存器根本“动不了”</h3>
+<ul><li>单片机内部由数百万个 <strong>触发器（Flip-Flop）</strong> 和逻辑门组成。</li><li>触发器就像一台<strong>只有在闪光灯亮起（上升沿 <code>0→1</code>）瞬间才拍照存盘的相机</strong>：</li><li>时钟每来一个上升沿，CPU 才把下一条指令从 Flash 搬出来、算一步加法、或者把数据写进 GPIO 寄存器。</li><li><strong>如果时钟停了，整个芯片的时间就“静止”了</strong>（这就是单片机休眠/停机模式省电的原理）。</li><li><strong>为什么不是越快越好？</strong> 电流在晶体管里跑需要时间。超过 72MHz，上一个门电路的电信号还没稳定，下一个时钟沿就来了，数据就会算错（超频蓝屏/跑飞）。</li></ul>
+<h3>第三层（上电启动层）：从 0 到 72MHz 的“接力起飞”流程</h3>
+<p>刚通电时，外部晶振还没震稳，PLL 也没启动，STM32 是这样一步步起飞的（对应 <code>SystemClock_Config()</code> 源码）：</p>
+<ol><li><strong>默认安全起步</strong>：上电瞬间，硬件强制先用 <strong>内部 HSI (8 MHz)</strong> 启动 CPU，保证代码能先跑起来。</li><li><strong>唤醒外部晶振</strong>：代码写寄存器打开 <strong>HSE</strong>，然后 <code>while</code> 等待 <code>HSERDY</code> 标志位（等外部晶振震动稳定）。</li><li><strong>给 Flash 加等待周期</strong>：Flash 闪存读取速度跟不上 72MHz，必须先设置 <strong>Flash Latency = 2 Wait States</strong>（否则一飙到 72MHz 读代码就死机）。</li><li><strong>启动 PLL 锁相环倍频</strong>：把 8MHz 送进 PLL（内部用压控振荡器 VCO + 分频反馈闭环，把频率精准锁定在输入的 9 倍 = <strong>72 MHz</strong>），等待 <code>PLLRDY</code> 锁定标志位。</li><li><strong>切换总闸门</strong>：配置好 AHB(÷1)、APB2(÷1)、APB1(÷2) 分频器，最后把 <strong>SYSCLK 切换开关</strong> 从 HSI 切到 PLL——全芯片正式进入 72MHz！</li></ol>
+<h3>第四层（总线与功耗层）：为什么要做成一棵“树”？</h3>
+<ul><li><strong>不同外设“体质”不同</strong>：CPU 和内存跑得快（72MHz，挂 <strong>AHB</strong>）；串口/定时器等外设没必要都跑 72MHz，分成高速 <strong>APB2 (≤72MHz)</strong> 和低速 <strong>APB1 (≤36MHz)</strong>，用<strong>分频器</strong>（本质是计数器，每收到 2 个脉冲才输出 1 个脉冲）把频率降下来。</li><li><strong>独立水龙头（时钟门控）</strong>：CMOS 电路只有在电平翻转时才耗电。STM32 给每个外设都装了一个“水龙头开关”（寄存器 <code>RCC_APB2ENR</code> 等），默认全关。用谁才开谁（如 <code>__HAL_RCC_GPIOC_CLK_ENABLE()</code>），既省电又防误操作。</li></ul>
+<hr />
+<h2>5. STM32F103 完整时钟树结构图与核心分支原理</h2>
+<p>STM32F103 共有 <strong>4 个独立时钟源</strong>（2 高速 + 2 低速），通过 <strong>多路选择器（MUX）</strong>、<strong>倍频器（PLL）</strong> 和 <strong>分频器（Prescaler）</strong> 组成一棵完整的“时钟树”：</p>
+<div class="code-card"><div class="code-bar"><span class="code-lang">mermaid</span><button class="copy-btn">📋 一键复制</button></div><pre><code>flowchart LR
+    HSI[&quot;HSI 内部RC&lt;br/&gt;8 MHz&quot;] --&gt;|÷2 = 4MHz| PLLSRC{&quot;PLLSRC&lt;br/&gt;多路选择&quot;}
+    HSI --&gt; SW{&quot;SW 系统时钟&lt;br/&gt;多路选择&quot;}
+    HSE[&quot;HSE 外部晶振&lt;br/&gt;4~16 MHz (板载8MHz)&quot;] --&gt;|÷1 或 ÷2| PLLSRC
+    HSE --&gt; SW
+    PLLSRC --&gt; PLLMUL[&quot;PLLMUL 倍频器&lt;br/&gt;×2 ~ ×16&quot;]
+    PLLMUL --&gt;|最高 72MHz| SW
+
+    SW --&gt; SYSCLK[&quot;SYSCLK&lt;br/&gt;72 MHz&quot;]
+    SYSCLK --&gt; AHB[&quot;AHB 预分频&lt;br/&gt;÷1 = 72 MHz (HCLK)&quot;]
+
+    AHB --&gt; CORE[&quot;Cortex-M3 内核 / 内存 / DMA&lt;br/&gt;72 MHz&quot;]
+    AHB --&gt;|÷8 或 ÷1| SYSTICK[&quot;SysTick 滴答定时器&quot;]
+    AHB --&gt; APB1[&quot;APB1 预分频 (≤36MHz)&lt;br/&gt;÷2 = 36 MHz (PCLK1)&quot;]
+    AHB --&gt; APB2[&quot;APB2 预分频 (≤72MHz)&lt;br/&gt;÷1 = 72 MHz (PCLK2)&quot;]
+
+    APB1 --&gt; APB1_P[&quot;APB1 外设&lt;br/&gt;USART2/3, I2C1/2, SPI2, CAN&quot;]
+    APB1 --&gt;|&quot;若APB1分频≠1则×2&quot;| TIM1_G[&quot;通用定时器 TIM2/3/4&lt;br/&gt;72 MHz!&quot;]
+
+    APB2 --&gt; APB2_P[&quot;APB2 外设&lt;br/&gt;GPIOA~C, USART1, SPI1, TIM1&quot;]
+    APB2 --&gt;|&quot;÷6 = 12MHz (上限14MHz)&quot;| ADC[&quot;ADC1 / ADC2&quot;]
+
+    LSI[&quot;LSI 内部低速 40kHz&quot;] --&gt; IWDG[&quot;独立看门狗 IWDG&quot;]
+    LSE[&quot;LSE 外部低速 32.768kHz&quot;] --&gt; RTC[&quot;实时时钟 RTC&quot;]</code></pre></div>
+<h3>时钟树上最容易踩坑的 4 个分支细节</h3>
+<ol><li><strong>4 大时钟源分工</strong>：</li><li><code>HSE</code>（外部 8MHz 晶振）：高精度主时钟源，平时都用它倍频到 72MHz。</li><li><code>HSI</code>（内部 8MHz RC）：上电默认起步用；如果外部晶振坏了，CSS（时钟安全系统）会自动切回 HSI 保命。</li><li><code>LSE</code>（外部 32.768kHz 晶振）：专门给 <strong>RTC 实时时钟</strong> 用（因为 <span class="math-inline">2<sup>15</sup> = 32768</span>，刚好 15 次二分频就是精准的 1 秒）。</li><li><code>LSI</code>（内部 ~40kHz RC）：专门给 <strong>独立看门狗（IWDG）</strong> 用，主时钟死机了它还能独立计时复位芯片。</li><li><strong>定时器时钟 <code>×2</code> 的隐藏规则（面试 &amp; 实战高频坑！）</strong>：</li><li>虽然 <code>APB1</code> 总线是 <strong>36 MHz</strong>，但 STM32 硬件规定：<strong>只要 APB 分频系数 ≠ 1（比如 APB1 设了 ÷2），喂给该总线上定时器的时钟会自动 ×2</strong>！</li><li>所以 <strong>TIM2 / TIM3 / TIM4 的实际输入时钟依然是 72 MHz</strong>（不是 36 MHz！算 PWM 和定时周期时千万别算错）。</li><li><strong>ADC 时钟上限 14 MHz</strong>：</li><li><code>ADC</code> 挂在 <code>APB2 (72MHz)</code> 下，但 STM32F103 的 ADC 最高只能跑 <strong>14 MHz</strong>，所以必须经过 <strong>÷6 分频 = 12 MHz</strong>（或者 ÷8 = 9 MHz）。</li><li><strong>USB 时钟必须精准 48 MHz</strong>：</li><li>如果用到 USB，直接从 <code>PLL (72MHz)</code> 分出来一个 <strong>÷1.5 分频</strong>，刚好得到精准的 <strong>48 MHz</strong>。</li></ol>
+<hr />
+<h2>6. 实战视角：时钟到底用来干嘛？（4 大实用价值）</h2>
+<ol><li><strong>决定运行速度</strong>：8MHz（骑车）vs 72MHz（跑车），刷屏、算法、高频采集必须飙 72MHz。</li><li><strong>决定通信与定时准不准</strong>：串口波特率（115200）、PWM 舵机角度、1 秒定时全靠数脉冲；时钟配错 = 串口乱码 / 舵机偏角。</li><li><strong>控制外设通断</strong>：外设默认关闭时钟，不开时钟 = 外设断电罢工。</li><li><strong>控制功耗与续航</strong>：电池项目通过降频或停时钟休眠大幅延长续航。</li></ol>
+<hr />
+<h2>7. 随堂测验错题与重点复盘</h2>
+<ol><li><strong>72MHz 系统下，APB1 = 36MHz，挂在 APB1 上的 TIM2 时钟是多少？</strong> → <strong><code>72 MHz</code></strong>（APB 分频 ≠ 1 时硬件自动 ×2）。</li><li><strong>改用内部 HSI (8MHz) 进 PLL，倍频设为 ×9，SYSCLK 是多少？</strong> → <strong><code>36 MHz</code></strong>（HSI 进 PLL 前固定 ÷2 变 4MHz，再 ×9 = 36MHz；拉满 ×16 最高 64MHz）。</li><li><strong>在外部中断回调里写 <code>HAL_Delay(20)</code> 会怎样？</strong> → <strong>永久死锁卡死</strong>（SysTick 优先级最低，抢不到 CPU，<code>uwTick</code> 不会增加）。</li></ol>
+      <nav class="pager">
+        <div><a href="notes-01b-GPIO输入与按键消抖.html">⬅️ 上一篇：01b. GPIO输入与按键消抖</a></div>
+        <div><a href="notes-03-外部中断EXTI与NVIC.html">下一篇：03. 外部中断EXTI与NVIC ➡️</a></div>
+      </nav>
+    </article>
+  </div>
+
+  <div id="toast">✅ 代码已复制！</div>
+
+  <script>
+    // Sync theme across pages via localStorage
+    if (localStorage.getItem('stm32_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem('stm32_theme', document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    // Offline-safe code copy
+    const toast = document.getElementById('toast');
+    let timer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(timer);
+      timer = setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.closest('.code-card').querySelector('pre code').innerText;
+        let ok = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try { await navigator.clipboard.writeText(text); ok = true; }
+          catch (e) { ok = fallbackCopy(text); }
+        } else {
+          ok = fallbackCopy(text);
+        }
+        if (ok) {
+          const orig = btn.textContent;
+          btn.textContent = '✅ 已复制';
+          btn.classList.add('copied');
+          showToast('✅ 代码已复制到剪贴板！');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
