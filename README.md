@@ -34,8 +34,8 @@
 - [x] **02. 时钟树（RCC）与滴答定时器**：[时钟树 RCC 与 SysTick](./notes/02-时钟树RCC与SysTick.md)
 - [x] **03. 外部中断（EXTI）与 NVIC**：[外部中断 EXTI 与 NVIC](./notes/03-外部中断EXTI与NVIC.md)
 - [x] **04. 定时器（TIM）基础与 PWM**：[定时器 TIM 与 PWM 呼吸灯](./notes/04-定时器TIM与PWM.md)（已蓝板实操验收 PWM 呼吸灯 + 直流电机调速 ✅）
-- [ ] **05. 串口通信（USART）**：轮询 / 中断 / DMA 收发、`printf` 重定向、空闲中断接收不定长数据（下一关 🚀）
-- [ ] **06. 模数转换（ADC）**：[ADC 与 DAC 原理预习](./notes/06-ADC与DAC原理预习.md)（原理已通 ✅；待实操单/多通道采样与 DMA）
+- [x] **05. 串口通信（USART）**：[串口通信 USART 与 printf 重定向](./notes/05-串口通信USART与printf重定向.md)（8N1 帧、收发硬件寄存器 ↔ HAL 源码全通、`printf` 重定向与接收中断已学完 ✅；待接 USB 转 TTL 上板验收）
+- [ ] **06. 模数转换（ADC）**：[ADC 与 DAC 原理预习](./notes/06-ADC与DAC原理预习.md)（下一关 🚀：原理已通 ✅，准备实操单/多通道采样与电位器联动）
 - [ ] **07. DMA 直接内存访问**：外设到内存高速搬运、解放 CPU
 - [ ] **08. I2C 与 SPI 总线**：驱动 OLED 屏幕（SSD1306）、EEPROM 或外部 Flash
 - [ ] **09. 综合小项目实战**：结合多个外设完成完整应用
