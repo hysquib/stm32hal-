@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>✦ 哈基米 Y2K 像素小车控制台 ✦</title>
+  <style>
+    :root {
+      --bg-grid-a: #b8b5f8;
+      --bg-grid-b: #c9c6ff;
+      --ink: #3b2d66;
+      --ink-soft: #645299;
+      --win-bg: #faf8ff;
+      --win-inner: #f3effe;
+      --title-l: #a799ff;
+      --title-r: #f6b7e8;
+      --accent-pink: #ff69b4;
+      --accent-purple: #7c5cff;
+      --accent-gold: #ffbe3b;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      min-height: 100dvh;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace, sans-serif;
+      color: var(--ink);
+      background-color: var(--bg-grid-a);
+      background-image:
+        linear-gradient(45deg, var(--bg-grid-b) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--bg-grid-b) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--bg-grid-b) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--bg-grid-b) 75%);
+      background-size: 32px 32px;
+      background-position: 0 0, 0 16px, 16px -16px, -16px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Floating pixel sparkles */
+    .sparkles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .sparkle {
+      position: absolute;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 16px;
+      text-shadow: 1px 1px 0 var(--ink);
+      animation: twinkle 3.2s infinite ease-in-out;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .desktop {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 980px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      grid-template-areas:
+        "main cam"
+        "chat chat";
+      gap: 14px;
+    }
+
+    @media (max-width: 780px) {
+      body { padding: 8px; }
+      .desktop {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "cam"
+          "main"
+          "chat";
+        gap: 10px;
+      }
+    }
+
+    /* Win95 / Y2K Pixel Window */
+    .win {
+      background: var(--win-bg);
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .win-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: linear-gradient(90deg, var(--title-l), var(--title-r));
+      border-bottom: 3px solid var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+    }
+
+    .win-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .win-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .win-btn {
+      width: 20px;
+      height: 18px;
+      background: #fff;
+      border: 2px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .win-body {
+      padding: 12px;
+      background: var(--win-bg);
+    }
+
+    /* Areas */
+    .win-main { grid-area: main; }
+    .win-cam  { grid-area: cam; }
+    .win-chat { grid-area: chat; }
+
+    /* STREAM_CAM */
+    .cam-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    @media (max-width: 780px) {
+      .cam-wrap {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+    }
+
+    .avatar-frame {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      border: 3px solid var(--ink);
+      background: linear-gradient(180deg, #ede9fe 0%, #fce7f3 100%);
+      box-shadow: inset 3px 3px 0 rgba(59, 45, 102, 0.12);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    @media (max-width: 780px) {
+      .avatar-frame {
+        width: 104px;
+        height: 104px;
+      }
+    }
+    .avatar-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      display: block;
+    }
+
+    .live-pill {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 900;
+      background: var(--ink);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #9ca3af;
+      display: inline-block;
+    }
+    .live-dot.connected {
+      background: var(--accent-green);
+      box-shadow: 0 0 6px var(--accent-green);
+    }
+
+    .cam-meta {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-chip {
+      padding: 5px 8px;
+      background: var(--win-inner);
+      border: 2px solid var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Pixel Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .px-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 9px 10px;
+      border: 3px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.06s, box-shadow 0.06s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .px-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .px-btn.primary {
+      background: var(--accent-purple);
+      color: #fff;
+    }
+    .px-btn.pink {
+      background: var(--accent-pink);
+      color: #fff;
+    }
+    .px-btn.danger {
+      background: var(--accent-red);
+      color: #fff;
+    }
+    .px-btn.active-mode {
+      background: var(--accent-gold);
+      color: var(--ink);
+    }
+
+    /* Control Deck Layout */
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    @media (max-width: 600px) {
+      .deck-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    /* Pixel Virtual Joystick */
+    .joy-zone {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      border: 3px solid var(--ink);
+      background:
+        radial-gradient(circle at center, #ffffff 0%, #ede9fe 65%, #ddd6fe 100%);
+      box-shadow: inset 4px 4px 0 rgba(59, 45, 102, 0.14);
+      touch-action: none;
+      cursor: grab;
+      display: grid;
+      place-items: center;
+    }
+    .joy-zone:active { cursor: grabbing; }
+
+    .joy-cross-h, .joy-cross-v {
+      position: absolute;
+      background: rgba(59, 45, 102, 0.18);
+      pointer-events: none;
+    }
+    .joy-cross-h { width: 100%; height: 2px; }
+    .joy-cross-v { height: 100%; width: 2px; }
+
+    .joy-ring {
+      position: absolute;
+      width: 146px;
+      height: 146px;
+      border: 2px dashed rgba(59, 45, 102, 0.35);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .joy-dir {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--ink-soft);
+      pointer-events: none;
+    }
+    .joy-dir.n { top: 6px; }
+    .joy-dir.s { bottom: 6px; }
+    .joy-dir.w { left: 8px; }
+    .joy-dir.e { right: 8px; }
+
+    .joy-knob {
+      position: absolute;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff79c6 0%, #8b5cf6 100%);
+      border: 3px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
+    /* Right panel sliders & modes */
+    .side-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-box {
+      background: var(--win-inner);
+      border: 2px solid var(--ink);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .speed-val {
+      padding: 2px 7px;
+      background: var(--ink);
+      color: var(--accent-gold);
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      accent-color: var(--accent-purple);
+      cursor: pointer;
+    }
+
+    .gear-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .gear-btn {
+      padding: 5px 0;
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .gear-btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+
+    .tele-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .tele-cell {
+      background: #fff;
+      border: 2px solid var(--ink);
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* CHAT Dialogue Box */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-line {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.45;
+      min-height: 24px;
+    }
+    .chat-name {
+      display: inline-block;
+      padding: 1px 6px;
+      margin-right: 6px;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+    }
+    .cmd-log {
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--ink-soft);
+      background: var(--win-inner);
+      border: 2px solid var(--ink);
+      padding: 5px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="sparkles" aria-hidden="true">
+    <span class="sparkle" style="top:6%;left:5%;">✦</span>
+    <span class="sparkle" style="top:14%;right:8%;animation-delay:0.8s;">✦</span>
+    <span class="sparkle" style="bottom:18%;left:9%;animation-delay:1.4s;">✦</span>
+    <span class="sparkle" style="bottom:8%;right:6%;animation-delay:2.1s;">✦</span>
+  </div>
+
+  <div class="desktop">
+    <!-- STREAM_CAM: 哈基米实时像素情绪窗 -->
+    <section class="win win-cam">
+      <div class="win-bar">
+        <div class="win-title"><span>✦</span><span>STREAM_CAM // 哈基米</span></div>
+        <div class="win-btns">
+          <span class="win-btn">_</span>
+          <span class="win-btn">□</span>
+          <span class="win-btn">×</span>
+        </div>
+      </div>
+      <div class="win-body cam-wrap">
+        <div class="avatar-frame">
+          <div class="live-pill">
+            <span id="liveDot" class="live-dot"></span>
+            <span id="liveText">OFFLINE</span>
+          </div>
+          <img id="hakimiImg" src="../../assets/gemini_chan/pixel/animated/anim_sleepy.gif" alt="哈基米像素立绘" />
+        </div>
+        <div class="cam-meta">
+          <div class="status-chip">
+            <span>当前模式</span>
+            <span id="modeBadge" style="color:var(--accent-purple);">🎮 摇杆遥控</span>
+          </div>
+          <div class="status-chip">
+            <span>蓝牙链路</span>
+            <span id="linkBadge" style="color:var(--ink-soft);">未连接 (演示中)</span>
+          </div>
+          <div class="status-chip">
+            <span>波特率</span>
+            <span style="font-family:monospace;">9600 bps</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN: Y2K 遥控主控台 -->
+    <section class="win win-main">
+      <div class="win-bar">
+        <div class="win-title"><span>★</span><span>STM32_CAR_CTRL.exe — 蓝牙双模控制台</span></div>
+        <div class="win-btns">
+          <span class="win-btn">_</span>
+          <span class="win-btn">□</span>
+          <span class="win-btn">×</span>
+        </div>
+      </div>
+      <div class="win-body">
+        <!-- Connection Bar -->
+        <div class="btn-row">
+          <button id="btnBle" class="px-btn primary" type="button">📱 手机连 BLE (JDY-23/HC-08)</button>
+          <button id="btnSerial" class="px-btn pink" type="button">💻 电脑连 HC-05 (串口)</button>
+          <button id="btnDisc" class="px-btn" type="button" style="flex:0 0 auto;min-width:74px;display:none;">断开</button>
+        </div>
+
+        <div class="deck-grid">
+          <!-- Virtual Joystick -->
+          <div id="joyZone" class="joy-zone" aria-label="虚拟摇杆">
+            <div class="joy-cross-h"></div>
+            <div class="joy-cross-v"></div>
+            <div class="joy-ring"></div>
+            <span class="joy-dir n">▲ 前进</span>
+            <span class="joy-dir s">▼ 后退</span>
+            <span class="joy-dir w">◀ 左</span>
+            <span class="joy-dir e">右 ▶</span>
+            <div id="joyKnob" class="joy-knob">✦</div>
+          </div>
+
+          <!-- Speed & Mode Panel -->
+          <div class="side-controls">
+            <div class="panel-box">
+              <div class="label-row">
+                <span>⚡ 蓝牙调速 (MAX PWM)</span>
+                <span id="speedVal" class="speed-val">650</span>
+              </div>
+              <input id="speedSlider" type="range" min="250" max="1000" step="10" value="650" />
+              <div class="gear-row">
+                <button class="gear-btn" data-spd="400" type="button">🐢400</button>
+                <button class="gear-btn" data-spd="650" type="button">🚗650</button>
+                <button class="gear-btn" data-spd="850" type="button">🏎️850</button>
+                <button class="gear-btn" data-spd="1000" type="button">🔥1000</button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="btnModeRC" class="px-btn active-mode" type="button">🎮 手动遥控</button>
+              <button id="btnModeAuto" class="px-btn" type="button">🛣️ 自动寻路</button>
+            </div>
+
+            <button id="btnStop" class="px-btn danger" type="button" style="width:100%;">🛑 紧急刹车 (STOP)</button>
+
+            <div class="tele-row">
+              <div class="tele-cell"><span>X 转向</span><b id="outX">0</b></div>
+              <div class="tele-cell"><span>Y 油门</span><b id="outY">0</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAT: 哈基米实时播报窗 -->
+    <section class="win win-chat">
+      <div class="win-bar">
+        <div class="win-title"><span>◆</span><span>CHAT // 哈基米领航员播报</span></div>
+        <div class="win-btns">
+          <span class="win-btn">_</span>
+          <span class="win-btn">□</span>
+          <span class="win-btn">×</span>
+        </div>
+      </div>
+      <div class="win-body chat-box">
+        <div class="chat-line">
+          <span class="chat-name">哈基米</span>
+          <span id="chatMsg">欢迎登上 Y2K 像素驾驶舱！手机点「连 BLE」，电脑连 HC-05 点「电脑串口」，现在也能直接拖摇杆试玩哦~ ✦</span>
+        </div>
+        <div id="cmdLog" class="cmd-log">TX LOG &gt; 等待发送指令...（电脑端也支持 WASD / 方向键驾驶！）</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ========= 1. 哈基米情绪联动 ========= */
+    const ASSET_BASE = "../../assets/gemini_chan/pixel/animated/";
+    const hakimiImg  = document.getElementById("hakimiImg");
+    const chatMsg    = document.getElementById("chatMsg");
+    const cmdLog     = document.getElementById("cmdLog");
+    const liveDot    = document.getElementById("liveDot");
+    const liveText   = document.getElementById("liveText");
+    const linkBadge  = document.getElementById("linkBadge");
+    const modeBadge  = document.getElementById("modeBadge");
+
+    let currentMood = "sleepy";
+    function setMood(mood, text) {
+      if (mood !== currentMood) {
+        currentMood = mood;
+        hakimiImg.src = ASSET_BASE + "anim_" + mood + ".gif";
+      }
+      if (text) chatMsg.textContent = text;
+    }
+
+    /* ========= 2. 双模蓝牙发送层 (Web Bluetooth BLE + Web Serial HC-05) ========= */
+    let bleDevice = null;
+    let bleChar = null;
+    let serialPort = null;
+    let serialWriter = null;
+    let linkType = "none"; // "ble" | "serial" | "none"
+    const encoder = new TextEncoder();
+    let bleSending = false;
+
+    const btnBle    = document.getElementById("btnBle");
+    const btnSerial = document.getElementById("btnSerial");
+    const btnDisc   = document.getElementById("btnDisc");
+
+    function updateConnUI() {
+      const ok = linkType !== "none";
+      liveDot.classList.toggle("connected", ok);
+      liveText.textContent = ok ? (linkType === "ble" ? "BLE ● LIVE" : "COM ● LIVE") : "OFFLINE";
+      linkBadge.textContent = ok ? (linkType === "ble" ? "BLE 已连接" : "HC-05 串口已连") : "未连接 (演示中)";
+      linkBadge.style.color = ok ? "var(--accent-green)" : "var(--ink-soft)";
+      btnDisc.style.display = ok ? "inline-flex" : "none";
+    }
+
+    async function sendCmd(line) {
+      const payload = line.endsWith("\n") ? line : (line + "\n");
+      cmdLog.textContent = "TX LOG > " + payload.trim() + (linkType === "none" ? "  [离线演示]" : "  [已发送 ✓]");
+
+      if (linkType === "ble" && bleChar) {
+        if (bleSending) return;
+        bleSending = true;
+        try {
+          const data = encoder.encode(payload);
+          if (bleChar.properties.writeWithoutResponse) {
+            await bleChar.writeValueWithoutResponse(data);
+          } else {
+            await bleChar.writeValue(data);
+          }
+        } catch (err) {
+          setMood("sweat_smile", "BLE 发送小抖动：" + err.message);
+        } finally {
+          bleSending = false;
+        }
+      } else if (linkType === "serial" && serialWriter) {
+        try {
+          await serialWriter.write(encoder.encode(payload));
+        } catch (err) {
+          setMood("panic", "串口发送失败：" + err.message);
+        }
+      }
+    }
+
+    // 常见 BLE 透传模块 UUID 列表 (JDY-23 / HM-10 / HC-08 / BT05 / DX-BT24 / Nordic UART)
+    const BLE_SERVICES = [
+      0xffe0,
+      0xfff0,
+      "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+    ];
+
+    btnBle.addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        setMood("panic", "当前浏览器不支持 Web Bluetooth！安卓请用 Chrome/Edge，iPhone 请用 Bluefy 浏览器打开本网页~");
+        return;
+      }
+      try {
+        setMood("thinking", "正在扫描附近的 BLE 蓝牙小车（JDY-23 / HC-08 / HM-10）...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_SERVICES
+        });
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          linkType = "none";
+          bleChar = null;
+          updateConnUI();
+          setMood("sad", "蓝牙断开连接啦！检查一下小车电池或者重新点连接吧~");
+        });
+
+        const server = await bleDevice.gatt.connect();
+        let foundChar = null;
+        for (const svcUuid of BLE_SERVICES) {
+          try {
+            const service = await server.getPrimaryService(svcUuid);
+            const chars = await service.getCharacteristics();
+            foundChar = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+            if (foundChar) break;
+          } catch (_) {}
+        }
+
+        if (!foundChar) {
+          throw new Error("未找到可写串口特征值（请确认模块为 BLE 透传模块）");
+        }
+        bleChar = foundChar;
+        linkType = "ble";
+        updateConnUI();
+        setMood("wink", "BLE 连接成功 [" + (bleDevice.name || "STM32小车") + "]！推摇杆就能发车啦 ✦");
+        sendCmd("V:" + speedSlider.value);
+      } catch (err) {
+        setMood("sweat_smile", "BLE 未连上：" + err.message);
+      }
+    });
+
+    btnSerial.addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        setMood("panic", "Web Serial 仅支持电脑版 Chrome / Edge 浏览器哦！手机请用左边的 BLE 模式~");
+        return;
+      }
+      try {
+        setMood("thinking", "请在弹窗中选择配对好的 HC-05 蓝牙虚拟串口 (COM 口)...");
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 9600 });
+        serialWriter = serialPort.writable.getWriter();
+        linkType = "serial";
+        updateConnUI();
+        setMood("wink", "HC-05 虚拟串口已打通（9600bps）！拖摇杆或按键盘 WASD 就能遥控小车啦 ✦");
+        sendCmd("V:" + speedSlider.value);
+      } catch (err) {
+        setMood("sweat_smile", "串口未打开：" + err.message);
+      }
+    });
+
+    btnDisc.addEventListener("click", async () => {
+      await sendCmd("S");
+      if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      if (serialWriter) { try { serialWriter.releaseLock(); } catch (_) {} serialWriter = null; }
+      if (serialPort) { try { await serialPort.close(); } catch (_) {} serialPort = null; }
+      linkType = "none";
+      bleChar = null;
+      updateConnUI();
+      setMood("sleepy", "已安全停车并断开连接，哈基米先打个盹~ Zzz");
+    });
+
+    /* ========= 3. 调速滑块 & 模式切换 ========= */
+    const speedSlider = document.getElementById("speedSlider");
+    const speedVal    = document.getElementById("speedVal");
+    const btnModeRC   = document.getElementById("btnModeRC");
+    const btnModeAuto = document.getElementById("btnModeAuto");
+    const btnStop     = document.getElementById("btnStop");
+
+    let carMode = 0; // 0 = RC, 1 = Auto PD
+
+    function applySpeed(val) {
+      speedSlider.value = val;
+      speedVal.textContent = val;
+      sendCmd("V:" + val);
+      if (val >= 900) {
+        setMood("smug", "速度拉到 " + val + "！！系好安全带，准备起飞啦！🔥");
+      } else if (val <= 400) {
+        setMood("smile", "慢速稳健档 " + val + "，新手友好慢慢溜达~");
+      } else {
+        setMood("happy", "速度已更新为 " + val + "！");
+      }
+    }
+
+    let speedTimer = null;
+    speedSlider.addEventListener("input", () => {
+      speedVal.textContent = speedSlider.value;
+      clearTimeout(speedTimer);
+      speedTimer = setTimeout(() => applySpeed(parseInt(speedSlider.value, 10)), 80);
+    });
+
+    document.querySelectorAll(".gear-btn").forEach(btn => {
+      btn.addEventListener("click", () => applySpeed(parseInt(btn.dataset.spd, 10)));
+    });
+
+    function setCarMode(mode) {
+      carMode = mode;
+      btnModeRC.classList.toggle("active-mode", mode === 0);
+      btnModeAuto.classList.toggle("active-mode", mode === 1);
+      modeBadge.textContent = mode === 0 ? "🎮 摇杆遥控" : "🛣️ 自动寻路";
+      sendCmd("M:" + mode);
+      if (mode === 1) {
+        setMood("starry", "切换至「8 路 PD 自动寻路模式」！！哈基米自动驾驶启动！✦");
+      } else {
+        setMood("smile", "切换回「手动摇杆模式」，方向盘交给你啦！");
+      }
+    }
+
+    btnModeRC.addEventListener("click", () => setCarMode(0));
+    btnModeAuto.addEventListener("click", () => setCarMode(1));
+
+    btnStop.addEventListener("click", () => {
+      carMode = 0;
+      btnModeRC.classList.add("active-mode");
+      btnModeAuto.classList.remove("active-mode");
+      modeBadge.textContent = "🛑 已急停";
+      resetKnob();
+      sendCmd("S");
+      setMood("panic", "紧急刹车！！全轮锁死归零，安全第一！");
+    });
+
+    /* ========= 4. 触屏 + 鼠标虚拟摇杆 ========= */
+    const joyZone = document.getElementById("joyZone");
+    const joyKnob = document.getElementById("joyKnob");
+    const outX    = document.getElementById("outX");
+    const outY    = document.getElementById("outY");
+
+    const MAX_R = 72;
+    let dragging = false;
+    let joyX = 0, joyY = 0;
+    let lastSendTime = 0;
+
+    function updateJoyFromPoint(clientX, clientY) {
+      const rect = joyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > MAX_R) {
+        dx = (dx / dist) * MAX_R;
+        dy = (dy / dist) * MAX_R;
+      }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      // X: -100(左) ~ +100(右), Y: +100(前) ~ -100(后)
+      joyX = Math.round((dx / MAX_R) * 100);
+      joyY = Math.round((-dy / MAX_R) * 100);
+      if (Math.abs(joyX) < 8) joyX = 0;
+      if (Math.abs(joyY) < 8) joyY = 0;
+
+      outX.textContent = joyX;
+      outY.textContent = joyY;
+
+      const now = Date.now();
+      if (now - lastSendTime >= 65) {
+        lastSendTime = now;
+        if (carMode !== 0) setCarMode(0);
+        sendCmd(`J:${joyX},${joyY}`);
+        const mag = Math.hypot(joyX, joyY);
+        if (mag > 75) {
+          setMood("cool", `全速漂移中！转向 ${joyX} / 油门 ${joyY} 💨`);
+        } else if (mag > 15) {
+          setMood("happy", `稳健驾驶中~ 转向 ${joyX} / 油门 ${joyY}`);
+        }
+      }
+    }
+
+    function resetKnob() {
+      dragging = false;
+      joyX = 0;
+      joyY = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+      outX.textContent = "0";
+      outY.textContent = "0";
+    }
+
+    joyZone.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      joyZone.setPointerCapture(e.pointerId);
+      updateJoyFromPoint(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      updateJoyFromPoint(e.clientX, e.clientY);
+    });
+    joyZone.addEventListener("pointerup", () => {
+      if (!dragging) return;
+      resetKnob();
+      sendCmd("J:0,0");
+      setMood("smile", "松手停车~ 等待下一条驾驶指令 ✦");
+    });
+    joyZone.addEventListener("pointercancel", () => {
+      if (!dragging) return;
+      resetKnob();
+      sendCmd("J:0,0");
+    });
+
+    /* ========= 5. 电脑键盘 WASD / 方向键支持 ========= */
+    const keys = new Set();
+    function updateFromKeys() {
+      let kx = 0, ky = 0;
+      if (keys.has("KeyW") || keys.has("ArrowUp"))    ky += 100;
+      if (keys.has("KeyS") || keys.has("ArrowDown"))  ky -= 100;
+      if (keys.has("KeyA") || keys.has("ArrowLeft"))  kx -= 100;
+      if (keys.has("KeyD") || keys.has("ArrowRight")) kx += 100;
+      joyX = kx; joyY = ky;
+      outX.textContent = kx; outY.textContent = ky;
+      joyKnob.style.transform = `translate(${(kx/100)*MAX_R}px, ${(-ky/100)*MAX_R}px)`;
+      if (kx !== 0 || ky !== 0) {
+        if (carMode !== 0) setCarMode(0);
+        sendCmd(`J:${kx},${ky}`);
+        setMood("cool", `键盘狂飙！转向 ${kx} / 油门 ${ky} 💨`);
+      } else {
+        sendCmd("J:0,0");
+        setMood("smile", "松键停车~");
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) {
+        if (!keys.has(e.code)) {
+          keys.add(e.code);
+          updateFromKeys();
+        }
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        btnStop.click();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (keys.has(e.code)) {
+        keys.delete(e.code);
+        updateFromKeys();
+      }
+    });
+
+    updateConnUI();
+  </script>
+</body>
+</html>
