@@ -45,7 +45,7 @@
 
 ---
 
-## 4. STM32CubeMX + Keil MDK 实战：`PA0` 外部中断控制 `PC13` LED
+## 4. STM32CubeMX + VS Code (CMake) 实战：`PA0` 外部中断控制 `PC13` LED
 
 ### CubeMX 配置 3 步走
 1. 点 `PA0` → 选择 **`GPIO_EXTI0`**。
@@ -54,7 +54,7 @@
    - `GPIO Pull-up/Pull-down`：选择 **`Pull-up`**（上拉）
 3. 左侧 `System Core -> NVIC` → 勾选 **`EXTI line0 interrupt`**（**最容易忘的一步！不勾选中断不会生效！**）。
 
-### Keil MDK 核心代码（写在 `main.c` 最底部的 `USER CODE BEGIN 4` 区域）
+### VS Code 核心代码（写在 `Core/Src/main.c` 最底部的 `USER CODE BEGIN 4` 区域）
 ```c
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)

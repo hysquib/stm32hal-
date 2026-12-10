@@ -1,6 +1,6 @@
 # 01. GPIO 输出与点亮第一颗 LED（PC13）
 
-> 本节结合 STM32F103C8T6 最小系统板（板载 LED 接 `PC13`），掌握 HAL 库 GPIO 输出的核心原理、推挽 vs 开漏区别，以及 CubeMX + Keil MDK 的实战流程。
+> 本节结合 STM32F103C8T6 最小系统板（板载 LED 接 `PC13`），掌握 HAL 库 GPIO 输出的核心原理、推挽 vs 开漏区别，以及 CubeMX + VS Code（CMake + GCC）的实战流程。
 
 ---
 
@@ -46,14 +46,14 @@ HAL_Delay(500); // 延时 500ms
 
 ---
 
-## 4. STM32CubeMX + Keil MDK 实战：让 PC13 每 0.5 秒闪烁一次
+## 4. STM32CubeMX + VS Code (CMake) 实战：让 PC13 每 0.5 秒闪烁一次
 
 ### CubeMX 配置步骤
 1. **防变砖必做**：`System Core -> SYS -> Debug` 选择 **`Serial Wire`**。
 2. **配置引脚**：在芯片图上左键点击 **`PC13`** → 选择 **`GPIO_Output`**（默认推挽输出）。
-3. **生成 Keil 工程**：`Project Manager -> Toolchain / IDE` 选择 **`MDK-ARM`**，勾选 `Generate peripheral initialization as a pair of '.c/.h' files per peripheral`（可选，代码更清爽），点击 `GENERATE CODE`。
+3. **生成 CMake 工程**：`Project Manager -> Toolchain / IDE` 选择 **`CMake`**，勾选 `Generate peripheral initialization as a pair of '.c/.h' files per peripheral`（可选，代码更清爽），点击 `GENERATE CODE`，然后用 **VS Code** 打开并用 `cmake --preset Debug && cmake --build --preset Debug` 编译、`OpenOCD` 烧录。
 
-### Keil MDK 核心代码（写在 `main.c` 的 `while (1)` 中）
+### VS Code 核心代码（写在 `Core/Src/main.c` 的 `while (1)` 中）
 ```c
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */

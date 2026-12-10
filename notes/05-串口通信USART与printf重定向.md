@@ -1,19 +1,19 @@
 # 05. 串口通信（USART）与 `printf` 重定向
 
-> **学习平台**：STM32F103C8T6（蓝板）+ STM32CubeMX + Keil MDK  
-> **状态**：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + Keil 实操代码模板已备好，待接 USB 转 TTL 模块上板验收
+> **学习平台**：STM32F103C8T6（蓝板）+ STM32CubeMX + VS Code（`arm-none-eabi-gcc` / `newlib-nano` / CMake + Ninja + OpenOCD）  
+> **状态**：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + VS Code / GCC 实操代码模板已就绪
 
 ---
 
 ## 1. 硬件连线与异步 8N1 数据帧
 
 ### 1.1 3 根灵魂线（交叉相连 + 共地）
-- **`TX`（发） ↔ `RX`（收）**：STM32 `USART1` 默认引脚为 **`PA9 (TX)`**、**`PA10 (RX)`**，接 USB 转 TTL 模块时必须交叉：
+- **`TX`（发） ↔ `RX`（收）**：STM32 `USART1` 默认引脚为 **`PA9 (TX)`**、**`PA10 (RX)`**，接 USB 转 TTL 模块或蓝牙模块时必须交叉：
   - `PA9 (TX)` → 模块 `RXD`
   - `PA10 (RX)` → 模块 `TXD`
-  - `GND` → 模块 `GND`（**必须共地**，统一 0V 参考点；若 ST-Link 已供电，模块 `3.3V/5V` 可不接以防电源冲突）
+  - `GND` → 模块 `GND`（**必须共地**，统一 0V 参考点；若 ST-Link 已供电，模块 `3.3V/5V` 可按模块供电需求接好并避免电源冲突）
 - **为什么叫“异步（Asynchronous）”？**  
-  没有时钟线，双方提前约定好同一节拍——**波特率（Baud Rate）**，最常用 **`115200 bps`**（1 bit ≈ `8.68 µs`）。
+  没有时钟线，双方提前约定好同一节拍——**波特率（Baud Rate）**，最常用 **`115200 bps`**（1 bit ≈ `8.68 µs`；蓝牙模块出厂默认多为 **`9600 bps`**）。
 
 ### 1.2 经典 `8N1` 一帧（发 1 字节 = 传 10 bit）
 1. **空闲态**：电线保持高电平 `1`（3.3V）。
@@ -47,10 +47,10 @@ while (huart->TxXferCount > 0U)
 UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TC, RESET, tickstart, Timeout);
 ```
 
-### 2.3 `printf` 重定向（劫持 `fputc`）
-- `printf` 负责格式化拼接字符串，每拼好一个字符就交给底层 `fputc()` 投递。
-- 重写 `fputc` 调用 `HAL_UART_Transmit`，即可把 `printf` 重定向到 `USART1`。
-- ⚠️ **Keil 必避深坑**：必须在魔术棒（Options for Target）→ `Target` 页勾选 **`Use MicroLIB`**，否则标准 C 库会触发半主机模式（Semihosting）导致程序卡死！
+### 2.3 `printf` 重定向（GCC `newlib-nano` 劫持 `_write()`）
+- 在 `arm-none-eabi-gcc` + `newlib-nano`（`--specs=nano.specs`）环境下，`printf` 格式化拼完字符串后，最终调用的是底层系统调用 **`_write(int file, char *ptr, int len)`**（或在 `Core/Src/syscalls.c` 中调用 `__io_putchar()`），**不再使用 Keil 的 `fputc` + MicroLIB**！
+- 重写 `_write()` 调用 `HAL_UART_Transmit`，即可把 `printf` 整段重定向到 `USART1`（比逐字节 `fputc` 效率更高！）。
+- ⚠️ **GCC `newlib-nano` 浮点打印必避深坑**：`newlib-nano` 为了省 Flash，默认关闭 `printf("%f")` 浮点支持（不配会直接打印空白！）。如果代码里需要打印浮点数，必须在根目录 **`CMakeLists.txt`** 的链接参数中添加 **`-u _printf_float`**（例如 `target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)`）。
 
 ---
 
@@ -77,14 +77,18 @@ UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TC, RESET, tickstart, Timeout);
 
 ---
 
-## 4. CubeMX + Keil 实操清单与 `main.c` 代码模板
+## 4. CubeMX + VS Code / CMake 实操清单与 `main.c` 代码模板
 
-### 4.1 配置要点
+### 4.1 配置与构建要点
 1. **SYS**：`Debug` → `Serial Wire`；**RCC**：`HSE` → `72 MHz`；**GPIO**：`PC13` → `GPIO_Output`。
 2. **Connectivity → USART1**：`Mode` → `Asynchronous`（`115200`, `8 Bits`, `None`, `1 Stop Bit`）；`NVIC Settings` → **勾选 `USART1 global interrupt`**。
-3. **Keil**：魔术棒 → `Target` → **勾选 `Use MicroLIB`**。
+3. **Project Manager → Toolchain / IDE**：选择 **`CMake`**，生成工程后用 VS Code 打开。
+4. **VS Code 构建与烧录**：
+   - 构建：`cmake --preset Debug && cmake --build --preset Debug`
+   - 若使用 `printf("%.2f", ...)` 浮点打印，在 `CMakeLists.txt` 中加入 `-u _printf_float`。
+   - 烧录：通过 `OpenOCD` + `ST-Link V2` 一键下载调试。
 
-### 4.2 `Core/Src/main.c` 保护区代码
+### 4.2 `Core/Src/main.c` 保护区代码（GCC `newlib-nano` / C11）
 ```c
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
@@ -121,10 +125,12 @@ while (1)
 /* USER CODE END 3 */
 
 /* USER CODE BEGIN 4 */
-int fputc(int ch, FILE *f)
+/* GCC newlib-nano 重定向 printf（无需 Keil MicroLIB） */
+int _write(int file, char *ptr, int len)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
-    return ch;
+    (void)file;
+    HAL_UART_Transmit(&huart1, (uint8_t *)ptr, (uint16_t)len, HAL_MAX_DELAY);
+    return len;
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)

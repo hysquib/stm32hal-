@@ -2,8 +2,8 @@
 
 本仓库记录从零开始学习 **STM32F103C8T6**（ARM Cortex-M3）与 **ST 官方 HAL 库** 的问答式学习笔记、核心知识点总结与常用代码模板。
 
-- **开发环境**：STM32CubeMX + Keil MDK（ARM）
-- **硬件平台**：STM32F103C8T6 最小系统板 + ST-Link 调试器
+- **开发环境**：VS Code + STM32CubeMX 6.12.1 + `arm-none-eabi-gcc 14.2.1`（`newlib-nano` / C11）+ CMake + Ninja + OpenOCD（工程源码仓库：`stm43halgit`）
+- **硬件平台**：STM32F103C8T6 最小系统板 + ST-Link V2 调试器
 - **新对话快速接力（Skill）**：[哈基米_init.md](./哈基米_init.md)（新开对话让 AI 读取此文件即可无缝延续 Galgame 问答风格与当前进度）
 - **科普视频生成（Skill）**：[哈基米视频_init.md](./哈基米视频_init.md)（遇到抽象概念时，直接在云端对话读取此文件即可现做现播 1080p 科普动画视频）
 - **初学者科普动画合集**：[videos/README.md](./videos/README.md)（EP00 ~ EP09 全套 13 部 1080p Y2K 像素风哈基米深度精讲 + 2 部独立实战专题视频，可直接下载分享！）

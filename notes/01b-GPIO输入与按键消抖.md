@@ -31,7 +31,7 @@
 - `PC13`：`GPIO_Output`（推挽输出）
 - `PA0`：`GPIO_Input`，并在左侧 `GPIO` 配置中将 `GPIO Pull-up/Pull-down` 设为 **`Pull-up`**
 
-### Keil MDK 核心代码（`main.c` 的 `while (1)` 中）
+### VS Code 核心代码（`Core/Src/main.c` 的 `while (1)` 中）
 ```c
   /* USER CODE BEGIN WHILE */
   while (1)

@@ -44,14 +44,14 @@ $$T_{\text{溢出}} = \frac{(PSC + 1) \times (ARR + 1)}{72\text{ MHz}}, \qquad f
 2. `Parameter Settings`：`Prescaler (PSC)` 填 **`7199`**，`Counter Period (ARR)` 填 **`9999`**。
 3. `NVIC Settings`：勾选 **`TIM2 global interrupt`** ✅。
 
-### Keil MDK 核心代码
+### VS Code 核心代码
 ```c
   /* USER CODE BEGIN 2 */
   // ⚠️ 必须手动启动定时器中断，否则不会开始计数！
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 ```
-在 `main.c` 最底部重写定时溢出回调函数：
+在 `Core/Src/main.c` 最底部重写定时溢出回调函数：
 ```c
 /* USER CODE BEGIN 4 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
@@ -79,7 +79,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 1. `Timers -> TIM2` → `Clock Source` 选 `Internal Clock`，`Channel1` 选 **`PWM Generation CH1`**（`PA0` 会自动变绿）。
 2. `Prescaler` 填 **`71`**，`Counter Period (ARR)` 填 **`999`**（1kHz）。
 
-### Keil MDK 呼吸灯代码
+### VS Code 呼吸灯代码
 ```c
   /* USER CODE BEGIN 2 */
   HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1); // 启动 TIM2 通道 1 的 PWM 输出
@@ -133,7 +133,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
    - `CNT` = 不断从 0 跑到 `ARR` 再归零的运动员；`ARR` = 跑道终点线（决定频率）；`CCR` = 跑道中间的开关阈值线（`CNT < CCR` 高电平，`CNT >= CCR` 低电平，决定**占空比**）。
    - **占空比在哪里改？**
      - CubeMX 开机初始占空比：`PWM Generation Channel 1` → **`Pulse`**（就是 `CCR`）。
-     - Keil 运行时动态改占空比：`__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);`。
+     - 运行时动态改占空比：`__HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);`。
 
 ---
 
