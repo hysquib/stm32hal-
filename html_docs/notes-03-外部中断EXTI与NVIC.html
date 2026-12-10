@@ -246,10 +246,10 @@
 <ol><li><strong>抢占优先级（Preemption Priority）</strong>：能不能<strong>打断别人</strong>。高抢占优先级的中断可以打断正在执行的低抢占优先级中断（中断嵌套）。</li><li><strong>响应优先级（Subpriority）</strong>：如果两个中断<strong>同时到达</strong>且抢占优先级相同，谁先排队执行（不能互相打断）。</li></ol>
 <blockquote>⚠️ <strong>新手头号避坑</strong>：<br />SysTick 滴答定时器的默认抢占优先级是 <strong>15（最低）</strong>。如果你在外部中断回调函数里调用了 <strong><code>HAL_Delay()</code></strong>，由于外部中断抢占优先级比 SysTick 高，SysTick 永远抢不到 CPU，<code>uwTick</code> 不会加 1，程序就会<strong>永久死锁卡死</strong>！<br /><strong>铁律：中断回调函数里只置标志位或翻转引脚，绝对不放 <code>HAL_Delay()</code>！</strong></blockquote>
 <hr />
-<h2>4. STM32CubeMX + Keil MDK 实战：<code>PA0</code> 外部中断控制 <code>PC13</code> LED</h2>
+<h2>4. STM32CubeMX + VS Code (CMake) 实战：<code>PA0</code> 外部中断控制 <code>PC13</code> LED</h2>
 <h3>CubeMX 配置 3 步走</h3>
 <ol><li>点 <code>PA0</code> → 选择 <strong><code>GPIO_EXTI0</code></strong>。</li><li>左侧 <code>System Core -&gt; GPIO</code> → 点 <code>PA0</code>：</li><li><code>GPIO mode</code>：选择 <strong><code>External Interrupt Mode with Falling edge trigger detection</code></strong>（下降沿触发）</li><li><code>GPIO Pull-up/Pull-down</code>：选择 <strong><code>Pull-up</code></strong>（上拉）</li><li>左侧 <code>System Core -&gt; NVIC</code> → 勾选 <strong><code>EXTI line0 interrupt</code></strong>（<strong>最容易忘的一步！不勾选中断不会生效！</strong>）。</li></ol>
-<h3>Keil MDK 核心代码（写在 <code>main.c</code> 最底部的 <code>USER CODE BEGIN 4</code> 区域）</h3>
+<h3>VS Code 核心代码（写在 <code>Core/Src/main.c</code> 最底部的 <code>USER CODE BEGIN 4</code> 区域）</h3>
 <div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>/* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {

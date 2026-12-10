@@ -257,17 +257,17 @@
 
     <main class="main">
       <!-- 00 -->
-      <section id="sec-00" class="section-card" data-keywords="cubemx 防变砖 serial wire 72mhz rcc nvic microlib 保护区">
+      <section id="sec-00" class="section-card" data-keywords="cubemx 防变砖 serial wire 72mhz rcc nvic cmake gcc _write _printf_float 保护区">
         <div class="sec-header">
-          <h2 class="sec-title">🛡️ 00. 考前新建工程 CubeMX + Keil 必勾 6 项</h2>
+          <h2 class="sec-title">🛡️ 00. 考前新建工程 CubeMX + VS Code (CMake/GCC) 必勾 6 项</h2>
           <span class="tag danger">先查这 6 项再写代码</span>
         </div>
         <div class="grid-2">
           <div class="mini-card"><b>1. 防变砖</b><br><code>SYS → Debug</code> 必选 <b>Serial Wire</b>！</div>
           <div class="mini-card"><b>2. 72MHz 黄金时钟</b><br><code>RCC → HSE</code> 选 <b>Crystal/Ceramic</b>；时钟树 HSE 8MHz → PLL ×9 → <b>HCLK 72MHz</b>。</div>
-          <div class="mini-card"><b>3. 代码保护区</b><br>按本手册色标，把代码放进对应的 <code>/* USER CODE BEGIN/END */</code> 之间。</div>
+          <div class="mini-card"><b>3. CMake 与代码保护区</b><br><code>Toolchain/IDE</code> 选 <b>CMake</b>；按本手册色标把代码放进 <code>/* USER CODE BEGIN/END */</code>。</div>
           <div class="mini-card"><b>4. 中断必开 NVIC</b><br>用了 EXTI / TIM 中断 / USART 接收中断，务必在 <b>NVIC</b> 页打勾！</div>
-          <div class="mini-card"><b>5. printf 必勾 MicroLIB</b><br>Keil 魔术棒 → <code>Target</code> → 勾选 <b>Use MicroLIB</b>，不勾必卡死！</div>
+          <div class="mini-card"><b>5. GCC printf &amp; 浮点打印</b><br>用 <code>_write()</code> 重定向（<b>不用 Keil fputc/MicroLIB</b>）；打 <code>%f</code> 必在 <code>CMakeLists.txt</code> 加 <b><code>-u _printf_float</code></b>！</div>
           <div class="mini-card"><b>6. 硬件红线</b><br><code>PC13</code> 低电平亮；ADC 引脚 <b>绝不超 3.3V</b>；驱动板/USB转TTL 必须 <b>共地 GND</b>！</div>
         </div>
       </section>
@@ -736,13 +736,13 @@ void PWM_SetPercent(uint8_t percent)
       </section>
 
       <!-- 05 -->
-      <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf fputc microlib receive_it 接收中断 回调">
+      <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf _write gcc cmake _printf_float receive_it 接收中断 回调">
         <div class="sec-header">
-          <h2 class="sec-title">📡 05. 串口（USART1）printf 重定向 & 中断接收控灯</h2>
+          <h2 class="sec-title">📡 05. 串口（USART1）printf 重定向 &amp; 中断接收控灯</h2>
           <span class="tag">PA9=TX · PA10=RX · 115200 8N1</span>
         </div>
         <div class="note-box warn">
-          <b>CubeMX + Keil 必查</b>：<code>USART1 → Asynchronous</code>（115200 8N1）→ 勾 <b>NVIC USART1 global interrupt</b>；Keil 魔术棒 → Target 勾 <b>Use MicroLIB</b>；接线 <b>TXD↔PA10、RXD↔PA9、GND↔GND</b>。
+          <b>CubeMX + VS Code (GCC) 必查</b>：<code>USART1 → Asynchronous</code>（115200 8N1）→ 勾 <b>NVIC USART1 global interrupt</b>；GCC <code>newlib-nano</code> 用 <b><code>_write()</code></b> 重定向（若需 <code>printf("%f")</code> 浮点打印，在 <code>CMakeLists.txt</code> 链接参数加 <b><code>-u _printf_float</code></b>）；接线 <b>TXD↔PA10、RXD↔PA9、GND↔GND</b>。
         </div>
 
         <div class="part-box part-inc">
@@ -754,7 +754,7 @@ void PWM_SetPercent(uint8_t percent)
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>#include &lt;stdio.h&gt;   // printf 与 FILE 依赖
+          <pre><code>#include &lt;stdio.h&gt;   // printf 依赖
 #include &lt;string.h&gt;  // 若要做字符串指令比较(strcmp)则加上</code></pre>
         </div>
 
@@ -782,7 +782,7 @@ volatile uint8_t rxFlag = 0; // 门卫贴给主循环的便利贴：1 = 有新�
           </div>
           <pre><code>HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); // 开机先灭掉 PC13
 printf("STM32 USART1 Ready! Send '1'(ON) or '0'(OFF)\r\n");
-HAL_UART_Receive_IT(&huart1, &rxByte, 1); // ⚠️ 必须写：第 1 次打开 CR1.RXNEIE 门铃！</code></pre>
+HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1); // ⚠️ 必须写：第 1 次打开 CR1.RXNEIE 门铃！</code></pre>
         </div>
 
         <div class="part-box part-loop">
@@ -797,8 +797,8 @@ HAL_UART_Receive_IT(&huart1, &rxByte, 1); // ⚠️ 必须写：第 1 次打开 
           <pre><code>if (rxFlag == 1)
 {
     rxFlag = 0; // 先撕掉便利贴
-    if (rxByte == '1')      printf("CMD='1' -> LED ON!\r\n");
-    else if (rxByte == '0') printf("CMD='0' -> LED OFF!\r\n");
+    if (rxByte == '1')      printf("CMD='1' -&gt; LED ON!\r\n");
+    else if (rxByte == '0') printf("CMD='0' -&gt; LED OFF!\r\n");
     else                    printf("Recv: '%c' (0x%02X)\r\n", rxByte, rxByte);
 }</code></pre>
         </div>
@@ -808,15 +808,16 @@ HAL_UART_Receive_IT(&huart1, &rxByte, 1); // ⚠️ 必须写：第 1 次打开 
             <div class="part-meta">
               <span class="part-badge">⚡ 回调 / 重定向函数区</span>
               <span class="part-slot">USER CODE BEGIN 4</span>
-              <span class="part-desc">fputc 重定向 + 接收完成中断回调（末尾必重调 Receive_IT！）</span>
+              <span class="part-desc">GCC _write 重定向 + 接收完成中断回调（末尾必重调 Receive_IT！）</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>/* 1. printf 底层重定向（Keil 必须勾选 Use MicroLIB！） */
-int fputc(int ch, FILE *f)
+          <pre><code>/* 1. GCC newlib-nano printf 底层重定向（无需 Keil MicroLIB！） */
+int _write(int file, char *ptr, int len)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
-    return ch;
+    (void)file;
+    HAL_UART_Transmit(&amp;huart1, (uint8_t *)ptr, (uint16_t)len, HAL_MAX_DELAY);
+    return len;
 }
 
 /* 2. 串口收满 1 字节自动进入此回调（快进快出！） */
@@ -1006,14 +1007,15 @@ if (now - tickPrint >= 500)
             <div class="part-meta">
               <span class="part-badge">⚡ 回调 / 重定向函数区</span>
               <span class="part-slot">USER CODE BEGIN 4</span>
-              <span class="part-desc">printf 重定向（记得在 Includes 加 #include &lt;stdio.h&gt;）</span>
+              <span class="part-desc">GCC _write 重定向（Includes 加 #include &lt;stdio.h&gt;；打 %.2f 须在 CMakeLists.txt 加 -u _printf_float）</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>int fputc(int ch, FILE *f)
+          <pre><code>int _write(int file, char *ptr, int len)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
-    return ch;
+    (void)file;
+    HAL_UART_Transmit(&amp;huart1, (uint8_t *)ptr, (uint16_t)len, HAL_MAX_DELAY);
+    return len;
 }</code></pre>
         </div>
       </section>

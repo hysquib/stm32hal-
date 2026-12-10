@@ -227,7 +227,7 @@
     </aside>
     <article class="article">
       <h1>01. GPIO 输出与点亮第一颗 LED（PC13）</h1>
-<blockquote>本节结合 STM32F103C8T6 最小系统板（板载 LED 接 <code>PC13</code>），掌握 HAL 库 GPIO 输出的核心原理、推挽 vs 开漏区别，以及 CubeMX + Keil MDK 的实战流程。</blockquote>
+<blockquote>本节结合 STM32F103C8T6 最小系统板（板载 LED 接 <code>PC13</code>），掌握 HAL 库 GPIO 输出的核心原理、推挽 vs 开漏区别，以及 CubeMX + VS Code（CMake + GCC）的实战流程。</blockquote>
 <hr />
 <h2>1. 板载 LED 为什么是低电平点亮？</h2>
 <p>STM32F103C8T6 最小系统板的板载 LED 采用<strong>灌电流（低电平有效）</strong>接法：</p>
@@ -251,10 +251,10 @@ HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
 // 3. 毫秒级阻塞延时（基于 SysTick，1ms 节拍）
 HAL_Delay(500); // 延时 500ms</code></pre></div>
 <hr />
-<h2>4. STM32CubeMX + Keil MDK 实战：让 PC13 每 0.5 秒闪烁一次</h2>
+<h2>4. STM32CubeMX + VS Code (CMake) 实战：让 PC13 每 0.5 秒闪烁一次</h2>
 <h3>CubeMX 配置步骤</h3>
-<ol><li><strong>防变砖必做</strong>：<code>System Core -&gt; SYS -&gt; Debug</code> 选择 <strong><code>Serial Wire</code></strong>。</li><li><strong>配置引脚</strong>：在芯片图上左键点击 <strong><code>PC13</code></strong> → 选择 <strong><code>GPIO_Output</code></strong>（默认推挽输出）。</li><li><strong>生成 Keil 工程</strong>：<code>Project Manager -&gt; Toolchain / IDE</code> 选择 <strong><code>MDK-ARM</code></strong>，勾选 <code>Generate peripheral initialization as a pair of &#x27;.c/.h&#x27; files per peripheral</code>（可选，代码更清爽），点击 <code>GENERATE CODE</code>。</li></ol>
-<h3>Keil MDK 核心代码（写在 <code>main.c</code> 的 <code>while (1)</code> 中）</h3>
+<ol><li><strong>防变砖必做</strong>：<code>System Core -&gt; SYS -&gt; Debug</code> 选择 <strong><code>Serial Wire</code></strong>。</li><li><strong>配置引脚</strong>：在芯片图上左键点击 <strong><code>PC13</code></strong> → 选择 <strong><code>GPIO_Output</code></strong>（默认推挽输出）。</li><li><strong>生成 CMake 工程</strong>：<code>Project Manager -&gt; Toolchain / IDE</code> 选择 <strong><code>CMake</code></strong>，勾选 <code>Generate peripheral initialization as a pair of &#x27;.c/.h&#x27; files per peripheral</code>（可选，代码更清爽），点击 <code>GENERATE CODE</code>。</li></ol>
+<h3>VS Code 核心代码（写在 <code>Core/Src/main.c</code> 的 <code>while (1)</code> 中）</h3>
 <div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>  /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)

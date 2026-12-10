@@ -227,7 +227,7 @@
     </aside>
     <article class="article">
       <h1>05. 串口通信（USART）与 <code>printf</code> 重定向</h1>
-<blockquote><strong>学习平台</strong>：STM32F103C8T6（蓝板）+ STM32CubeMX + Keil MDK<br /><strong>状态</strong>：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + Keil 实操代码模板已备好，待接 USB 转 TTL 模块上板验收</blockquote>
+<blockquote><strong>学习平台</strong>：STM32F103C8T6（蓝板）+ STM32CubeMX + VS Code（arm-none-eabi-gcc / newlib-nano / CMake + Ninja + OpenOCD）<br /><strong>状态</strong>：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + VS Code / GCC 实操代码模板已就绪</blockquote>
 <hr />
 <h2>1. 硬件连线与异步 8N1 数据帧</h2>
 <h3>1.1 3 根灵魂线（交叉相连 + 共地）</h3>
@@ -251,8 +251,8 @@ while (huart-&gt;TxXferCount &gt; 0U)
 }
 // 3. 全部塞完后，等硬件 SR.TC == 1（确认最后 1 bit 彻底离开 PA9，防止截断）
 UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TC, RESET, tickstart, Timeout);</code></pre></div>
-<h3>2.3 <code>printf</code> 重定向（劫持 <code>fputc</code>）</h3>
-<ul><li><code>printf</code> 负责格式化拼接字符串，每拼好一个字符就交给底层 <code>fputc()</code> 投递。</li><li>重写 <code>fputc</code> 调用 <code>HAL_UART_Transmit</code>，即可把 <code>printf</code> 重定向到 <code>USART1</code>。</li><li>⚠️ <strong>Keil 必避深坑</strong>：必须在魔术棒（Options for Target）→ <code>Target</code> 页勾选 <strong><code>Use MicroLIB</code></strong>，否则标准 C 库会触发半主机模式（Semihosting）导致程序卡死！</li></ul>
+<h3>2.3 <code>printf</code> 重定向（GCC <code>newlib-nano</code> 劫持 <code>_write()</code>）</h3>
+<ul><li>在 <code>arm-none-eabi-gcc</code> + <code>newlib-nano</code> 环境下，<code>printf</code> 最终调用底层系统调用 <code>_write(int file, char *ptr, int len)</code>（不再使用 Keil 的 <code>fputc</code> + MicroLIB）。</li><li>重写 <code>_write()</code> 调用 <code>HAL_UART_Transmit</code>，即可把 <code>printf</code> 整段重定向到 <code>USART1</code>。</li><li>⚠️ <strong>GCC newlib-nano 浮点打印深坑</strong>：默认关闭 <code>printf("%f")</code>，如需打印浮点数必须在 <code>CMakeLists.txt</code> 链接参数加上 <strong><code>-u _printf_float</code></strong>！</li></ul>
 <hr />
 <h2>3. 接收方向：<code>HAL_UART_Receive_IT</code> 硬件寄存器 ↔ HAL 源码映射</h2>
 <h3>3.1 硬件 4 大核心零件（门铃机制）</h3>
@@ -260,9 +260,9 @@ UART_WaitOnFlagUntilTimeout(huart, UART_FLAG_TC, RESET, tickstart, Timeout);</co
 <h3>3.2 源码 ↔ 硬件 5 步全流程</h3>
 <ol><li><strong><code>main()</code> 中调用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1)</code></strong>：</li><li>记录缓冲区地址 <code>&amp;rxByte</code> 和倒计时 <code>RxXferCount = 1</code>；</li><li>执行 <code>__HAL_UART_ENABLE_IT(huart, UART_IT_RXNE)</code> → 把 <strong><code>USART1-&gt;CR1</code> 的 <code>RXNEIE</code> 置 <code>1</code></strong>（打开门铃），随后立刻返回。</li><li><strong>电脑发来 1 字节</strong>：硬件自动收齐 → 倒进 <code>DR</code> → 拉高 <code>SR.RXNE = 1</code> → 触发 NVIC。</li><li><strong>进入 <code>USART1_IRQHandler()</code></strong> → 调用 <code>HAL_UART_IRQHandler(&amp;huart1)</code> → <code>UART_Receive_IT(huart)</code>。</li><li><strong>HAL 源码读 <code>DR</code> + 关门铃 + 调回调</strong>：</li><li><code>*huart-&gt;pRxBuffPtr = (uint8_t)(huart-&gt;Instance-&gt;DR &amp; 0xFF);</code>（读走字节，硬件自动清 <code>RXNE</code>）；</li><li><code>--huart-&gt;RxXferCount == 0</code> 时，执行 <strong><code>__HAL_UART_DISABLE_IT(huart, UART_IT_RXNE)</code></strong>（将 <code>CR1.RXNEIE</code> 清 <code>0</code> 关掉门铃，防止溢出踩内存！）；</li><li>调用 <code>__weak</code> 回调 <code>HAL_UART_RxCpltCallback(huart)</code>。</li><li><strong>在 <code>HAL_UART_RxCpltCallback</code> 中</strong>：</li><li><strong>快进快出</strong>：只做开关灯 + 置 <code>volatile uint8_t rxFlag = 1</code>，<strong>严禁在中断里直接 <code>printf</code> 或 <code>HAL_Delay()</code></strong>；</li><li><strong>灵魂最后一行</strong>：必须再次调用 <code>HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1)</code>，把 <code>CR1.RXNEIE</code> 重新置 <code>1</code>（门铃重新上膛），否则只能收到第 1 个字符！</li></ol>
 <hr />
-<h2>4. CubeMX + Keil 实操清单与 <code>main.c</code> 代码模板</h2>
+<h2>4. CubeMX + VS Code / CMake 实操清单与 <code>main.c</code> 代码模板</h2>
 <h3>4.1 配置要点</h3>
-<ol><li><strong>SYS</strong>：<code>Debug</code> → <code>Serial Wire</code>；<strong>RCC</strong>：<code>HSE</code> → <code>72 MHz</code>；<strong>GPIO</strong>：<code>PC13</code> → <code>GPIO_Output</code>。</li><li><strong>Connectivity → USART1</strong>：<code>Mode</code> → <code>Asynchronous</code>（<code>115200</code>, <code>8 Bits</code>, <code>None</code>, <code>1 Stop Bit</code>）；<code>NVIC Settings</code> → <strong>勾选 <code>USART1 global interrupt</code></strong>。</li><li><strong>Keil</strong>：魔术棒 → <code>Target</code> → <strong>勾选 <code>Use MicroLIB</code></strong>。</li></ol>
+<ol><li><strong>SYS</strong>：<code>Debug</code> → <code>Serial Wire</code>；<strong>RCC</strong>：<code>HSE</code> → <code>72 MHz</code>；<strong>GPIO</strong>：<code>PC13</code> → <code>GPIO_Output</code>。</li><li><strong>Connectivity → USART1</strong>：<code>Mode</code> → <code>Asynchronous</code>（<code>115200</code>, <code>8 Bits</code>, <code>None</code>, <code>1 Stop Bit</code>）；<code>NVIC Settings</code> → <strong>勾选 <code>USART1 global interrupt</code></strong>。</li><li><strong>VS Code / CMake</strong>：CubeMX 选 <code>Toolchain / IDE -> CMake</code>，终端运行 <code>cmake --preset Debug && cmake --build --preset Debug</code> 编译，OpenOCD 烧录（打印浮点加 <code>-u _printf_float</code>）。</li></ol>
 <h3>4.2 <code>Core/Src/main.c</code> 保护区代码</h3>
 <div class="code-card"><div class="code-bar"><span class="code-lang">c</span><button class="copy-btn">📋 一键复制</button></div><pre><code>/* USER CODE BEGIN Includes */
 #include &lt;stdio.h&gt;
@@ -299,10 +299,12 @@ while (1)
 /* USER CODE END 3 */
 
 /* USER CODE BEGIN 4 */
-int fputc(int ch, FILE *f)
+/* GCC newlib-nano 重定向 printf（无需 Keil MicroLIB） */
+int _write(int file, char *ptr, int len)
 {
-    HAL_UART_Transmit(&amp;huart1, (uint8_t *)&amp;ch, 1, HAL_MAX_DELAY);
-    return ch;
+    (void)file;
+    HAL_UART_Transmit(&amp;huart1, (uint8_t *)ptr, (uint16_t)len, HAL_MAX_DELAY);
+    return len;
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
