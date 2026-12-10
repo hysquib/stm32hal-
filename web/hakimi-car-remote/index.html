@@ -292,67 +292,58 @@
       }
     }
 
-    /* Pixel Virtual Joystick */
-    .joy-zone {
-      position: relative;
-      width: 220px;
-      height: 220px;
+    /* Y2K Pixel WASD Keycap Pad */
+    .wasd-pad {
+      width: 230px;
+      padding: 14px 10px;
       border: 3px solid var(--ink);
-      background:
-        radial-gradient(circle at center, #ffffff 0%, #ede9fe 65%, #ddd6fe 100%);
-      box-shadow: inset 4px 4px 0 rgba(59, 45, 102, 0.14);
+      background: linear-gradient(180deg, #f3effe 0%, #e9d5ff 100%);
+      box-shadow: inset 4px 4px 0 rgba(59, 45, 102, 0.12);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 74px);
+      gap: 10px;
       touch-action: none;
-      cursor: grab;
-      display: grid;
-      place-items: center;
-    }
-    .joy-zone:active { cursor: grabbing; }
-
-    .joy-cross-h, .joy-cross-v {
-      position: absolute;
-      background: rgba(59, 45, 102, 0.18);
-      pointer-events: none;
-    }
-    .joy-cross-h { width: 100%; height: 2px; }
-    .joy-cross-v { height: 100%; width: 2px; }
-
-    .joy-ring {
-      position: absolute;
-      width: 146px;
-      height: 146px;
-      border: 2px dashed rgba(59, 45, 102, 0.35);
-      border-radius: 50%;
-      pointer-events: none;
     }
 
-    .joy-dir {
-      position: absolute;
-      font-size: 11px;
-      font-weight: 900;
-      color: var(--ink-soft);
-      pointer-events: none;
-    }
-    .joy-dir.n { top: 6px; }
-    .joy-dir.s { bottom: 6px; }
-    .joy-dir.w { left: 8px; }
-    .joy-dir.e { right: 8px; }
-
-    .joy-knob {
-      position: absolute;
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ff79c6 0%, #8b5cf6 100%);
+    .wasd-key {
       border: 3px solid var(--ink);
-      box-shadow: 3px 3px 0 var(--ink);
-      display: grid;
-      place-items: center;
-      color: #fff;
-      font-size: 20px;
-      font-weight: 900;
-      pointer-events: none;
-      transform: translate(0px, 0px);
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.05s, box-shadow 0.05s, background 0.05s;
     }
+    .wasd-key .k-letter {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1;
+      font-family: monospace;
+    }
+    .wasd-key .k-sub {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-soft);
+    }
+    .wasd-key.pressed {
+      background: linear-gradient(135deg, #ff79c6 0%, #8b5cf6 100%);
+      color: #fff;
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .wasd-key.pressed .k-sub {
+      color: #fff;
+    }
+    .wasd-w { grid-column: 2; grid-row: 1; }
+    .wasd-a { grid-column: 1; grid-row: 2; }
+    .wasd-s { grid-column: 2; grid-row: 2; }
+    .wasd-d { grid-column: 3; grid-row: 2; }
 
     /* Right panel sliders & modes */
     .side-controls {
@@ -489,7 +480,7 @@
         <div class="cam-meta">
           <div class="status-chip">
             <span>当前模式</span>
-            <span id="modeBadge" style="color:var(--accent-purple);">🎮 摇杆遥控</span>
+            <span id="modeBadge" style="color:var(--accent-purple);">🎮 WASD 遥控</span>
           </div>
           <div class="status-chip">
             <span>蓝牙链路</span>
@@ -522,16 +513,24 @@
         </div>
 
         <div class="deck-grid">
-          <!-- Virtual Joystick -->
-          <div id="joyZone" class="joy-zone" aria-label="虚拟摇杆">
-            <div class="joy-cross-h"></div>
-            <div class="joy-cross-v"></div>
-            <div class="joy-ring"></div>
-            <span class="joy-dir n">▲ 前进</span>
-            <span class="joy-dir s">▼ 后退</span>
-            <span class="joy-dir w">◀ 左</span>
-            <span class="joy-dir e">右 ▶</span>
-            <div id="joyKnob" class="joy-knob">✦</div>
+          <!-- Y2K Pixel WASD Pad -->
+          <div class="wasd-pad" aria-label="WASD 方向键操控区">
+            <button id="keyW" class="wasd-key wasd-w" data-dir="w" type="button">
+              <span class="k-letter">W</span>
+              <span class="k-sub">▲ 前进</span>
+            </button>
+            <button id="keyA" class="wasd-key wasd-a" data-dir="a" type="button">
+              <span class="k-letter">A</span>
+              <span class="k-sub">◀ 左转</span>
+            </button>
+            <button id="keyS" class="wasd-key wasd-s" data-dir="s" type="button">
+              <span class="k-letter">S</span>
+              <span class="k-sub">▼ 后退</span>
+            </button>
+            <button id="keyD" class="wasd-key wasd-d" data-dir="d" type="button">
+              <span class="k-letter">D</span>
+              <span class="k-sub">右转 ▶</span>
+            </button>
           </div>
 
           <!-- Speed & Mode Panel -->
@@ -551,11 +550,11 @@
             </div>
 
             <div class="btn-row">
-              <button id="btnModeRC" class="px-btn active-mode" type="button">🎮 手动遥控</button>
+              <button id="btnModeRC" class="px-btn active-mode" type="button">🎮 WASD 遥控</button>
               <button id="btnModeAuto" class="px-btn" type="button">🛣️ 自动寻路</button>
             </div>
 
-            <button id="btnStop" class="px-btn danger" type="button" style="width:100%;">🛑 紧急刹车 (STOP)</button>
+            <button id="btnStop" class="px-btn danger" type="button" style="width:100%;">🛑 紧急刹车 (SPACE)</button>
 
             <div class="tele-row">
               <div class="tele-cell"><span>X 转向</span><b id="outX">0</b></div>
@@ -579,9 +578,9 @@
       <div class="win-body chat-box">
         <div class="chat-line">
           <span class="chat-name">哈基米</span>
-          <span id="chatMsg">欢迎登上 Y2K 像素驾驶舱！手机点「连 BLE」，电脑连 HC-05 点「电脑串口」，现在也能直接拖摇杆试玩哦~ ✦</span>
+          <span id="chatMsg">欢迎登上 Y2K 像素驾驶舱！用 W / A / S / D（支持触屏长按或电脑键盘）操控前后左右，松手即停~ ✦</span>
         </div>
-        <div id="cmdLog" class="cmd-log">TX LOG &gt; 等待发送指令...（电脑端也支持 WASD / 方向键驾驶！）</div>
+        <div id="cmdLog" class="cmd-log">TX LOG &gt; 等待 WASD 指令...（同时支持方向键 + 空格急刹！）</div>
       </div>
     </section>
   </div>
@@ -651,7 +650,7 @@
         try {
           await serialWriter.write(encoder.encode(payload));
         } catch (err) {
-          setMood("panic", "串口发送失败：" + err.message);
+          setMood("sweat_smile", "串口发送失败：" + err.message);
         }
       }
     }
@@ -665,7 +664,7 @@
 
     btnBle.addEventListener("click", async () => {
       if (!navigator.bluetooth) {
-        setMood("panic", "当前浏览器不支持 Web Bluetooth！安卓请用 Chrome/Edge，iPhone 请用 Bluefy 浏览器打开本网页~");
+        setMood("sweat_smile", "当前浏览器不支持 Web Bluetooth！安卓请用 Chrome/Edge，iPhone 请用 Bluefy 浏览器打开本网页~");
         return;
       }
       try {
@@ -698,7 +697,7 @@
         bleChar = foundChar;
         linkType = "ble";
         updateConnUI();
-        setMood("wink", "BLE 连接成功 [" + (bleDevice.name || "STM32小车") + "]！推摇杆就能发车啦 ✦");
+        setMood("wink", "BLE 连接成功 [" + (bleDevice.name || "STM32小车") + "]！按 WASD 就能发车啦 ✦");
         sendCmd("V:" + speedSlider.value);
       } catch (err) {
         setMood("sweat_smile", "BLE 未连上：" + err.message);
@@ -707,7 +706,7 @@
 
     btnSerial.addEventListener("click", async () => {
       if (!("serial" in navigator)) {
-        setMood("panic", "Web Serial 仅支持电脑版 Chrome / Edge 浏览器哦！手机请用左边的 BLE 模式~");
+        setMood("sweat_smile", "Web Serial 仅支持电脑版 Chrome / Edge 浏览器哦！手机请用左边的 BLE 模式~");
         return;
       }
       try {
@@ -717,7 +716,7 @@
         serialWriter = serialPort.writable.getWriter();
         linkType = "serial";
         updateConnUI();
-        setMood("wink", "HC-05 虚拟串口已打通（9600bps）！拖摇杆或按键盘 WASD 就能遥控小车啦 ✦");
+        setMood("wink", "HC-05 虚拟串口已打通（9600bps）！按 WASD 就能遥控小车啦 ✦");
         sendCmd("V:" + speedSlider.value);
       } catch (err) {
         setMood("sweat_smile", "串口未打开：" + err.message);
@@ -725,6 +724,7 @@
     });
 
     btnDisc.addEventListener("click", async () => {
+      clearAllDirs(false);
       await sendCmd("S");
       if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
       if (serialWriter) { try { serialWriter.releaseLock(); } catch (_) {} serialWriter = null; }
@@ -772,12 +772,13 @@
       carMode = mode;
       btnModeRC.classList.toggle("active-mode", mode === 0);
       btnModeAuto.classList.toggle("active-mode", mode === 1);
-      modeBadge.textContent = mode === 0 ? "🎮 摇杆遥控" : "🛣️ 自动寻路";
+      modeBadge.textContent = mode === 0 ? "🎮 WASD 遥控" : "🛣️ 自动寻路";
       sendCmd("M:" + mode);
       if (mode === 1) {
+        clearAllDirs(false);
         setMood("starry", "切换至「8 路 PD 自动寻路模式」！！哈基米自动驾驶启动！✦");
       } else {
-        setMood("smile", "切换回「手动摇杆模式」，方向盘交给你啦！");
+        setMood("smile", "切换回「WASD 手动遥控模式」，方向盘交给你啦！");
       }
     }
 
@@ -789,126 +790,116 @@
       btnModeRC.classList.add("active-mode");
       btnModeAuto.classList.remove("active-mode");
       modeBadge.textContent = "🛑 已急停";
-      resetKnob();
+      clearAllDirs(false);
       sendCmd("S");
-      setMood("panic", "紧急刹车！！全轮锁死归零，安全第一！");
+      setMood("serious", "已执行紧急刹车！全轮锁死归零，安全第一！");
     });
 
-    /* ========= 4. 触屏 + 鼠标虚拟摇杆 ========= */
-    const joyZone = document.getElementById("joyZone");
-    const joyKnob = document.getElementById("joyKnob");
-    const outX    = document.getElementById("outX");
-    const outY    = document.getElementById("outY");
+    /* ========= 4. WASD 统一操控（触屏长按 + 鼠标 + 电脑键盘 WASD / 方向键） ========= */
+    const outX = document.getElementById("outX");
+    const outY = document.getElementById("outY");
+    const dirBtns = {
+      w: document.getElementById("keyW"),
+      a: document.getElementById("keyA"),
+      s: document.getElementById("keyS"),
+      d: document.getElementById("keyD")
+    };
+    const activeDirs = new Set();
 
-    const MAX_R = 72;
-    let dragging = false;
-    let joyX = 0, joyY = 0;
-    let lastSendTime = 0;
-
-    function updateJoyFromPoint(clientX, clientY) {
-      const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > MAX_R) {
-        dx = (dx / dist) * MAX_R;
-        dy = (dy / dist) * MAX_R;
-      }
-      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-
-      // X: -100(左) ~ +100(右), Y: +100(前) ~ -100(后)
-      joyX = Math.round((dx / MAX_R) * 100);
-      joyY = Math.round((-dy / MAX_R) * 100);
-      if (Math.abs(joyX) < 8) joyX = 0;
-      if (Math.abs(joyY) < 8) joyY = 0;
-
-      outX.textContent = joyX;
-      outY.textContent = joyY;
-
-      const now = Date.now();
-      if (now - lastSendTime >= 65) {
-        lastSendTime = now;
-        if (carMode !== 0) setCarMode(0);
-        sendCmd(`J:${joyX},${joyY}`);
-        const mag = Math.hypot(joyX, joyY);
-        if (mag > 75) {
-          setMood("cool", `全速漂移中！转向 ${joyX} / 油门 ${joyY} 💨`);
-        } else if (mag > 15) {
-          setMood("happy", `稳健驾驶中~ 转向 ${joyX} / 油门 ${joyY}`);
-        }
-      }
-    }
-
-    function resetKnob() {
-      dragging = false;
-      joyX = 0;
-      joyY = 0;
-      joyKnob.style.transform = "translate(0px, 0px)";
-      outX.textContent = "0";
-      outY.textContent = "0";
-    }
-
-    joyZone.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      joyZone.setPointerCapture(e.pointerId);
-      updateJoyFromPoint(e.clientX, e.clientY);
-    });
-    joyZone.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      updateJoyFromPoint(e.clientX, e.clientY);
-    });
-    joyZone.addEventListener("pointerup", () => {
-      if (!dragging) return;
-      resetKnob();
-      sendCmd("J:0,0");
-      setMood("smile", "松手停车~ 等待下一条驾驶指令 ✦");
-    });
-    joyZone.addEventListener("pointercancel", () => {
-      if (!dragging) return;
-      resetKnob();
-      sendCmd("J:0,0");
-    });
-
-    /* ========= 5. 电脑键盘 WASD / 方向键支持 ========= */
-    const keys = new Set();
-    function updateFromKeys() {
+    function syncDriveState() {
       let kx = 0, ky = 0;
-      if (keys.has("KeyW") || keys.has("ArrowUp"))    ky += 100;
-      if (keys.has("KeyS") || keys.has("ArrowDown"))  ky -= 100;
-      if (keys.has("KeyA") || keys.has("ArrowLeft"))  kx -= 100;
-      if (keys.has("KeyD") || keys.has("ArrowRight")) kx += 100;
-      joyX = kx; joyY = ky;
-      outX.textContent = kx; outY.textContent = ky;
-      joyKnob.style.transform = `translate(${(kx/100)*MAX_R}px, ${(-ky/100)*MAX_R}px)`;
+      if (activeDirs.has("w")) ky += 100;
+      if (activeDirs.has("s")) ky -= 100;
+      if (activeDirs.has("a")) kx -= 100;
+      if (activeDirs.has("d")) kx += 100;
+
+      for (const dir of ["w", "a", "s", "d"]) {
+        dirBtns[dir].classList.toggle("pressed", activeDirs.has(dir));
+      }
+
+      outX.textContent = kx;
+      outY.textContent = ky;
+
       if (kx !== 0 || ky !== 0) {
         if (carMode !== 0) setCarMode(0);
         sendCmd(`J:${kx},${ky}`);
-        setMood("cool", `键盘狂飙！转向 ${kx} / 油门 ${ky} 💨`);
+        let desc = [];
+        if (ky > 0) desc.push("前进");
+        if (ky < 0) desc.push("后退");
+        if (kx < 0) desc.push("左转");
+        if (kx > 0) desc.push("右转");
+        setMood(ky > 0 ? "cool" : "happy", `正在执行：${desc.join(" + ")} 💨`);
       } else {
         sendCmd("J:0,0");
-        setMood("smile", "松键停车~");
+        setMood("smile", "松手停车~ 等待下一条 WASD 指令 ✦");
       }
     }
 
+    function clearAllDirs(sendStop = true) {
+      activeDirs.clear();
+      for (const dir of ["w", "a", "s", "d"]) {
+        dirBtns[dir].classList.remove("pressed");
+      }
+      outX.textContent = "0";
+      outY.textContent = "0";
+      if (sendStop) sendCmd("J:0,0");
+    }
+
+    // 触屏 & 鼠标长按 WASD 像素按键
+    for (const dir of ["w", "a", "s", "d"]) {
+      const btn = dirBtns[dir];
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        if (!activeDirs.has(dir)) {
+          activeDirs.add(dir);
+          syncDriveState();
+        }
+      });
+      const release = () => {
+        if (activeDirs.has(dir)) {
+          activeDirs.delete(dir);
+          syncDriveState();
+        }
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
+    }
+
+    // 电脑键盘 WASD / 方向键 + 空格急刹
+    const KEY_MAP = {
+      KeyW: "w", ArrowUp: "w",
+      KeyS: "s", ArrowDown: "s",
+      KeyA: "a", ArrowLeft: "a",
+      KeyD: "d", ArrowRight: "d"
+    };
+
     window.addEventListener("keydown", (e) => {
-      if (["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) {
-        if (!keys.has(e.code)) {
-          keys.add(e.code);
-          updateFromKeys();
+      if (KEY_MAP[e.code]) {
+        e.preventDefault();
+        const dir = KEY_MAP[e.code];
+        if (!activeDirs.has(dir)) {
+          activeDirs.add(dir);
+          syncDriveState();
         }
       } else if (e.code === "Space") {
         e.preventDefault();
         btnStop.click();
       }
     });
+
     window.addEventListener("keyup", (e) => {
-      if (keys.has(e.code)) {
-        keys.delete(e.code);
-        updateFromKeys();
+      if (KEY_MAP[e.code]) {
+        const dir = KEY_MAP[e.code];
+        if (activeDirs.has(dir)) {
+          activeDirs.delete(dir);
+          syncDriveState();
+        }
       }
     });
+
+    window.addEventListener("blur", () => clearAllDirs(true));
 
     updateConnUI();
   </script>
