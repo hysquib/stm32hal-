@@ -57,10 +57,9 @@
   - [x] **02. 时钟树（RCC）与滴答定时器**（`notes/02-时钟树RCC与SysTick.md`）：HSE 8MHz → PLL ×9 → 72MHz 实战验收、APB1 36MHz 与定时器 ×2 规则、4 层底层原理、`HAL_GetTick()` 非阻塞定时
   - [x] **03. 外部中断（EXTI）与 NVIC**（`notes/03-外部中断EXTI与NVIC.md`）：下降沿触发、HAL `__weak` 回调机制、中断内严禁 `HAL_Delay()`
   - [x] **04. 定时器（TIM）基础与 PWM**（`notes/04-定时器TIM与PWM.md`）：`PSC`/`CNT`/`ARR`/`CCR` 动画原理、HAL 每步底层映射、**已蓝板实操验收 PWM 呼吸灯与两线直流电机 18kHz 调速 ✅**、驱动板动力电/逻辑电/共地、`set <= 0` 防无符号下溢爆闪
-  - [x] **05. 串口通信（USART）与 `printf` 重定向**（`notes/05-串口通信USART与printf重定向.md`）：TX/RX 交叉与共地、8N1 波形与 LSB 低位先发、收发双通道硬件寄存器（`DR`/`TDR`/`RDR`、`SR.TXE`/`TC`/`RXNE`、`CR1.RXNEIE`）↔ HAL 源码全链条映射、回调重调 `HAL_UART_Receive_IT` 与 `rxFlag` 分工（⚠️ 迁移 GCC 后 `printf` 重定向改用 `_write()` / `__io_putchar()`）
+  - [x] **05. 串口通信（USART）与 `printf` 重定向**（`notes/05-串口通信USART与printf重定向.md`）：TX/RX 交叉与共地、8N1 波形与 LSB 低位先发、收发双通道硬件寄存器（`DR`/`TDR`/`RDR`、`SR.TXE`/`TC`/`RXNE`、`CR1.RXNEIE`）↔ HAL 源码全链条映射、回调重调 `HAL_UART_Receive_IT` 与 `rxFlag` 分工；**已蓝板实操验收 VS Code + GCC `_write()` 重定向、`-u _printf_float` 浮点打印与串口中断控灯，并已分块归档至离线考核速查代码手册 ✅**
   - [x] **06（原理预习 + 寻路小车实战验收）. ADC 模数转换与 8 路 PD 蓝牙寻路小车**（`notes/06-ADC与DAC原理预习.md`、`projects/05-蓝牙Y2K遥控与PD寻路小车/main.c`、`web/hakimi-car-remote/index.html`）：**已实车验收** 8 选 1 模拟多路复用器（`S0/S1/S2` + `(i >> n) & 0x01`）+ `ADC1` 12MHz 采样 + TB6612 18kHz 差速/内轮反转 + 8 路 PD 寻路 + 哈基米 Y2K 像素 WASD 双模蓝牙遥控网页！
 - **🚀 下一关接力点**：
-  - **Chapter 05 GCC 补验收**：在 VS Code + CMake 环境下用 `_write()` 验收 `printf` 与蓝牙/串口控制
   - **Chapter 07：DMA 直接内存访问**（外设到内存高速搬运、配合串口空闲中断 `ReceiveToIdle_DMA` 或 ADC 连续采样）
   - 或继续在 **`stm43halgit`** 仓库中迭代蓝牙寻路小车 / 新外设实战
   - *(开场用 Galgame 对话框问候，所有代码与构建步骤默认严格遵循 VS Code + GCC + CMake + OpenOCD 规范！)*

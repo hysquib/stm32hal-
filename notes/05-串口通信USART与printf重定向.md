@@ -1,7 +1,7 @@
 # 05. 串口通信（USART）与 `printf` 重定向
 
 > **学习平台**：STM32F103C8T6（蓝板）+ STM32CubeMX + VS Code（`arm-none-eabi-gcc` / `newlib-nano` / CMake + Ninja + OpenOCD）  
-> **状态**：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；CubeMX + VS Code / GCC 实操代码模板已就绪
+> **状态**：核心原理 + 硬件寄存器 ↔ HAL 源码全链条已打通 ✅；VS Code + GCC `_write()` + `-u _printf_float` + 串口中断控灯已实板验收 ✅
 
 ---
 

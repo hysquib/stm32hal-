@@ -739,10 +739,23 @@ void PWM_SetPercent(uint8_t percent)
       <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf _write gcc cmake _printf_float receive_it 接收中断 回调">
         <div class="sec-header">
           <h2 class="sec-title">📡 05. 串口（USART1）printf 重定向 &amp; 中断接收控灯</h2>
-          <span class="tag">PA9=TX · PA10=RX · 115200 8N1</span>
+          <span class="tag">PA9=TX · PA10=RX · 115200 8N1 · GCC实测通过✅</span>
         </div>
         <div class="note-box warn">
-          <b>CubeMX + VS Code (GCC) 必查</b>：<code>USART1 → Asynchronous</code>（115200 8N1）→ 勾 <b>NVIC USART1 global interrupt</b>；GCC <code>newlib-nano</code> 用 <b><code>_write()</code></b> 重定向（若需 <code>printf("%f")</code> 浮点打印，在 <code>CMakeLists.txt</code> 链接参数加 <b><code>-u _printf_float</code></b>）；接线 <b>TXD↔PA10、RXD↔PA9、GND↔GND</b>。
+          <b>CubeMX + VS Code (GCC) 必查</b>：<code>USART1 → Asynchronous</code>（115200 8N1）→ 勾 <b>NVIC USART1 global interrupt</b>；Toolchain 选 <b>CMake</b>；GCC <code>newlib-nano</code> 用 <b><code>_write()</code></b> 重定向（不用 Keil fputc/MicroLIB）；接线 <b>TXD↔PA10、RXD↔PA9、GND↔GND</b>。下面 6 块直接按位置无脑复制即可！
+        </div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚙️ 构建配置区</span>
+              <span class="part-slot">根目录 CMakeLists.txt 末尾</span>
+              <span class="part-desc">开启 GCC newlib-nano 浮点 printf("%f") 支持（不加则浮点打空白！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code># 开启 newlib-nano 的 printf 浮点支持（粘贴到根目录 CMakeLists.txt 最后一行）
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)</code></pre>
         </div>
 
         <div class="part-box part-inc">
@@ -763,11 +776,11 @@ void PWM_SetPercent(uint8_t percent)
             <div class="part-meta">
               <span class="part-badge">📦 全局变量区</span>
               <span class="part-slot">USER CODE BEGIN PV</span>
-              <span class="part-desc">串口单字节接收变量 + 主循环通知标志位</span>
+              <span class="part-desc">串口单字节接收变量 + 主循环通知标志位（volatile 防编译器优化）</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>uint8_t          rxByte = 0; // 存放刚从 USART1->DR 收到的 1 字节
+          <pre><code>uint8_t          rxByte = 0; // 存放刚从 USART1-&gt;DR 收到的 1 字节
 volatile uint8_t rxFlag = 0; // 门卫贴给主循环的便利贴：1 = 有新字符到达</code></pre>
         </div>
 
@@ -776,12 +789,13 @@ volatile uint8_t rxFlag = 0; // 门卫贴给主循环的便利贴：1 = 有新�
             <div class="part-meta">
               <span class="part-badge">🚀 主函数初始化区</span>
               <span class="part-slot">USER CODE BEGIN 2</span>
-              <span class="part-desc">开机打印欢迎语 + 第 1 次打开串口接收中断门铃</span>
+              <span class="part-desc">开机灭灯 + 浮点 printf 自检 + 第 1 次打开串口接收中断门铃</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
           <pre><code>HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET); // 开机先灭掉 PC13
-printf("STM32 USART1 Ready! Send '1'(ON) or '0'(OFF)\r\n");
+float vcc = 3.30f;
+printf("Hajimi GCC USART1 Ready! VCC=%.2fV, Send '1'(ON) or '0'(OFF)\r\n", vcc);
 HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1); // ⚠️ 必须写：第 1 次打开 CR1.RXNEIE 门铃！</code></pre>
         </div>
 
@@ -790,16 +804,20 @@ HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1); // ⚠️ 必须写：第 1 �
             <div class="part-meta">
               <span class="part-badge">🔄 主循环响应区</span>
               <span class="part-slot">USER CODE BEGIN WHILE</span>
-              <span class="part-desc">在 while(1) 中安全调用 printf 回显（不要在中断里 printf！）</span>
+              <span class="part-desc">在 while(1) 中安全调用 printf 回显（严禁在中断回调里直接 printf！）</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
           <pre><code>if (rxFlag == 1)
 {
     rxFlag = 0; // 先撕掉便利贴
-    if (rxByte == '1')      printf("CMD='1' -&gt; LED ON!\r\n");
-    else if (rxByte == '0') printf("CMD='0' -&gt; LED OFF!\r\n");
-    else                    printf("Recv: '%c' (0x%02X)\r\n", rxByte, rxByte);
+    if (rxByte == '1') {
+        printf("CMD='1' -&gt; PC13 LED ON! (tick=%lu)\r\n", (unsigned long)HAL_GetTick());
+    } else if (rxByte == '0') {
+        printf("CMD='0' -&gt; PC13 LED OFF! (tick=%lu)\r\n", (unsigned long)HAL_GetTick());
+    } else {
+        printf("Unknown CMD: '%c' (0x%02X)\r\n", rxByte, rxByte);
+    }
 }</code></pre>
         </div>
 
@@ -808,11 +826,11 @@ HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1); // ⚠️ 必须写：第 1 �
             <div class="part-meta">
               <span class="part-badge">⚡ 回调 / 重定向函数区</span>
               <span class="part-slot">USER CODE BEGIN 4</span>
-              <span class="part-desc">GCC _write 重定向 + 接收完成中断回调（末尾必重调 Receive_IT！）</span>
+              <span class="part-desc">GCC _write 重定向（覆盖 syscalls.c weak）+ 接收中断回调（末尾必重调 Receive_IT！）</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>/* 1. GCC newlib-nano printf 底层重定向（无需 Keil MicroLIB！） */
+          <pre><code>/* 1. GCC newlib-nano printf 底层重定向（覆盖 syscalls.c 中的 weak _write，无需 Keil MicroLIB！） */
 int _write(int file, char *ptr, int len)
 {
     (void)file;
@@ -823,14 +841,14 @@ int _write(int file, char *ptr, int len)
 /* 2. 串口收满 1 字节自动进入此回调（快进快出！） */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    if (huart->Instance == USART1)
+    if (huart-&gt;Instance == USART1)
     {
-        if (rxByte == '1')      HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); // 亮
-        else if (rxByte == '0') HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);   // 灭
+        if (rxByte == '1')      HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); // 低电平亮
+        else if (rxByte == '0') HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);   // 高电平灭
         rxFlag = 1; // 贴便利贴让主循环去 printf
 
         // 🔥 灵魂最后一行：重新把门铃挂上，不写就只能收到第 1 个字节！
-        HAL_UART_Receive_IT(&huart1, &rxByte, 1);
+        HAL_UART_Receive_IT(&amp;huart1, &amp;rxByte, 1);
     }
 }</code></pre>
         </div>
