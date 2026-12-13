@@ -252,6 +252,7 @@
       <a class="nav-link" href="#sec-04">🎚️ 04. 定时器 TIM & PWM 电机</a>
       <a class="nav-link" href="#sec-05">📡 05. 串口 printf & 中断收发</a>
       <a class="nav-link" href="#sec-06">📊 06. ADC 采样 & 均值滤波</a>
+      <a class="nav-link" href="#sec-07">🚚 07. DMA 串口不定长 & ADC 循环</a>
       <a class="nav-link" href="#sec-combo">🔥 综合模板：ADC+PWM+串口</a>
       <a class="nav-link" href="#sec-api">🧰 附录：高频 API 速查表</a>
     <div class="side-title" style="margin-top:12px;">跳转全套笔记</div>
@@ -948,6 +949,164 @@ uint16_t ADC1_ReadAverage(uint8_t times)
         </div>
       </section>
 
+      <!-- 07 DMA -->
+      <section id="sec-07" class="section-card" data-keywords="dma receivetoidle idle 空闲中断 串口不定长 不定长接收 adc 循环模式 circular cndtr dma_it_ht uart_dma adc_dma">
+        <div class="sec-header">
+          <h2 class="sec-title">🚚 07. DMA 直接内存访问：串口不定长收发 &amp; ADC 循环采集（分块版）</h2>
+          <span class="tag">DMA1 7通道 · 零打扰 CPU</span>
+        </div>
+        <div class="note-box warn">
+          <b>考前 DMA 必查 3 铁律：</b><br>
+          1. <b>串口不定长</b>：CubeMX <code>USART1 → DMA Settings</code> 添加 <b>USART1_RX</b>（Normal / Memory 递增 / Byte）与 <b>USART1_TX</b>，且 <b>NVIC 必勾 USART1 global interrupt</b>（空闲中断 IDLE 依赖它）！<br>
+          2. <b>关半满中断 HT</b>：启动 <code>HAL_UARTEx_ReceiveToIdle_DMA</code> 后必加 <code>__HAL_DMA_DISABLE_IT(huart-&gt;hdmarx, DMA_IT_HT);</code>，防止长指令收到一半被拦腰截断！<br>
+          3. <b>严禁局部变量</b>：DMA 缓冲数组必须放 <code>USER CODE BEGIN PV</code>（全局/静态区），ADC 循环缓冲建议加 <code>volatile</code>！<br>
+          💡 <i>日常开发若在 VS Code 使用「云端导模块」，直接勾选 <code>STM32_Modules/uart_dma</code> 或 <code>adc_dma</code> 即可免手写！</i>
+        </div>
+
+        <div class="sub-heading">📡 7A. 串口不定长收发（USART1 + DMA + 空闲中断 IDLE）</div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📘 头文件 / 宏定义区</span>
+              <span class="part-slot">USER CODE BEGIN Includes / PD</span>
+              <span class="part-desc">引入 string.h / stdio.h 并定义缓冲长度</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#define UART_DMA_BUF_SIZE 128U</code></pre>
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">双缓冲防踩踏（DMA 后台写 + 主循环快照解析）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint8_t  uartRxDmaBuf[UART_DMA_BUF_SIZE];        // DMA 硬件直接写入（严禁放局部栈！）
+uint8_t  uartTxDmaBuf[UART_DMA_BUF_SIZE];        // DMA 后台发送缓冲
+char     uartRxMsg[UART_DMA_BUF_SIZE + 1U];      // 交给主循环解析的字符串快照
+volatile uint16_t uartRxLen   = 0;
+volatile uint8_t  uartRxReady = 0;</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">开机启动不定长 DMA 接收 + 关闭半满中断</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, uartRxDmaBuf, UART_DMA_BUF_SIZE);
+__HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT);  // 关键：关闭半满中断！</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">收到整包不定长指令后解析并 DMA 非阻塞回显</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (uartRxReady)
+{
+    uartRxReady = 0;
+    if (strncmp(uartRxMsg, "LED=ON", 6) == 0) {
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); // 蓝板低电平亮
+    } else if (strncmp(uartRxMsg, "LED=OFF", 7) == 0) {
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+    }
+    /* DMA 非阻塞发送回显（等待上次发送完成再装填） */
+    while (huart1.gState != HAL_UART_STATE_READY) {}
+    int n = snprintf((char *)uartTxDmaBuf, UART_DMA_BUF_SIZE,
+                     "[DMA len=%u] %s\r\n", uartRxLen, uartRxMsg);
+    if (n &gt; 0) {
+        HAL_UART_Transmit_DMA(&amp;huart1, uartTxDmaBuf, (uint16_t)n);
+    }
+}</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">空闲中断 / 收满回调（自动带实收长度 Size + 立刻重启接收）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+{
+    if (huart-&gt;Instance == USART1)
+    {
+        uint16_t len = (Size &lt; UART_DMA_BUF_SIZE) ? Size : UART_DMA_BUF_SIZE;
+        memcpy(uartRxMsg, uartRxDmaBuf, len);
+        uartRxMsg[len] = '\0';
+        uartRxLen   = len;
+        uartRxReady = 1;
+
+        /* 必须重新启动下一次接收，并再次关掉半满中断！ */
+        HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, uartRxDmaBuf, UART_DMA_BUF_SIZE);
+        __HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT);
+    }
+}</code></pre>
+        </div>
+
+        <div class="sub-heading">📊 7B. 多通道 ADC + DMA 循环模式（24小时后台自动刷新数组）</div>
+        <div class="note-box">
+          <b>CubeMX 配置：</b><code>ADC1</code> 勾选 <code>Scan</code> + <code>Continuous</code>，设置通道数与 <code>Rank 1..N</code>；<code>DMA Settings → Add ADC1</code> 选 <b>Circular（循环模式）</b> + <b>Half Word（16位）</b> + Memory 递增。
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">声明 volatile 数组（防 -O2 优化读旧值）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>#define ADC_CH_NUM 3U
+volatile uint16_t adcDmaBuf[ADC_CH_NUM] = {0}; // DMA 后台循环覆盖写入</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">上电自校准 + 开机启动 1 次即永动</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_ADCEx_Calibration_Start(&amp;hadc1);
+HAL_ADC_Start_DMA(&amp;hadc1, (uint32_t *)adcDmaBuf, ADC_CH_NUM);</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">无需任何采样代码，直接读数组就是最新值！</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>float v0 = (adcDmaBuf[0] * 3.3f) / 4095.0f;
+float v1 = (adcDmaBuf[1] * 3.3f) / 4095.0f;
+float v2 = (adcDmaBuf[2] * 3.3f) / 4095.0f;</code></pre>
+        </div>
+      </section>
+
       <!-- COMBO -->
       <section id="sec-combo" class="section-card" data-keywords="综合 万能 模板 adc pwm 电机 串口 电位器 调速">
         <div class="sec-header">
@@ -1063,6 +1222,7 @@ if (now - tickPrint >= 500)
             <tr><td><b>TIM PWM</b></td><td><code>HAL_TIM_PWM_Start(&amp;htim2, TIM_CHANNEL_1)</code><br><code>__HAL_TIM_SET_COMPARE(&amp;htim2, CH, ccr)</code></td><td><code>BEGIN 2</code> 启动 / <code>WHILE</code> 动态改占空比</td></tr>
             <tr><td><b>USART</b></td><td><code>HAL_UART_Transmit</code> / <code>HAL_UART_Receive_IT</code><br><code>HAL_UART_RxCpltCallback(huart)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 回调（<b>末尾必重调 Receive_IT！</b>）</td></tr>
             <tr><td><b>ADC</b></td><td><code>HAL_ADCEx_Calibration_Start(&amp;hadc1)</code><br><code>HAL_ADC_Start / PollForConversion / GetValue</code></td><td><code>BEGIN 2</code> 自校准 / <code>BEGIN 4</code> 封装读取 <code>0~4095</code></td></tr>
+            <tr><td><b>DMA</b></td><td><code>HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, buf, len)</code><br><code>__HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT)</code><br><code>HAL_ADC_Start_DMA(&amp;hadc1, (uint32_t *)buf, n)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 回调 <code>HAL_UARTEx_RxEventCallback</code>（<b>禁放局部栈 + 必关 HT！</b>）</td></tr>
           </tbody>
         </table>
       </section>
