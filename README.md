@@ -2,9 +2,9 @@
 
 本仓库记录从零开始学习 **STM32F103C8T6**（ARM Cortex-M3）与 **ST 官方 HAL 库** 的问答式学习笔记、核心知识点总结与常用代码模板。
 
-- **开发环境**：VS Code + STM32CubeMX 6.12.1 + `arm-none-eabi-gcc 14.2.1`（`newlib-nano` / C11）+ CMake + Ninja + OpenOCD（工程源码仓库：`stm43halgit`）
+- **开发环境**：VS Code + STM32CubeMX 6.12.1 + `arm-none-eabi-gcc 14.2.1`（`newlib-nano` / C11）+ CMake + Ninja + OpenOCD（工程与云端模块仓库：`hysquib/stm32halgit`，模块目录 `STM32_Modules/`）
 - **硬件平台**：STM32F103C8T6 最小系统板 + ST-Link V2 调试器
-- **新对话快速接力（Skill）**：[哈基米_init.md](./哈基米_init.md)（新开对话让 AI 读取此文件即可无缝延续 Galgame 问答风格与当前进度）
+- **新对话快速接力（Skill）**：[哈基米_init.md](./哈基米_init.md)（新开对话让 AI 读取此文件即可无缝延续 Galgame 问答风格、云端模块规范与当前进度）
 - **科普视频生成（Skill）**：[哈基米视频_init.md](./哈基米视频_init.md)（遇到抽象概念时，直接在云端对话读取此文件即可现做现播 1080p 科普动画视频）
 - **初学者科普动画合集**：[videos/README.md](./videos/README.md)（EP00 ~ EP09 全套 13 部 1080p Y2K 像素风哈基米深度精讲 + 2 部独立实战专题视频，可直接下载分享！）
 - **一页纸复习总表**：[复习总表-HAL高频API与核心问答速查.md](./notes/复习总表-HAL高频API与核心问答速查.md)（含 00~04 课全部高频 API、十大避坑铁律与折叠自测题）
@@ -36,9 +36,9 @@
 - [x] **02. 时钟树（RCC）与滴答定时器**：[时钟树 RCC 与 SysTick](./notes/02-时钟树RCC与SysTick.md)
 - [x] **03. 外部中断（EXTI）与 NVIC**：[外部中断 EXTI 与 NVIC](./notes/03-外部中断EXTI与NVIC.md)
 - [x] **04. 定时器（TIM）基础与 PWM**：[定时器 TIM 与 PWM 呼吸灯](./notes/04-定时器TIM与PWM.md)（已蓝板实操验收 PWM 呼吸灯 + 直流电机调速 ✅）
-- [x] **05. 串口通信（USART）**：[串口通信 USART 与 printf 重定向](./notes/05-串口通信USART与printf重定向.md)（8N1 帧、收发硬件寄存器 ↔ HAL 源码全通、`printf` 重定向与接收中断已学完 ✅；待接 USB 转 TTL 上板验收）
-- [ ] **06. 模数转换（ADC）**：[ADC 与 DAC 原理预习](./notes/06-ADC与DAC原理预习.md)（下一关 🚀：原理已通 ✅，准备实操单/多通道采样与电位器联动）
-- [ ] **07. DMA 直接内存访问**：外设到内存高速搬运、解放 CPU
+- [x] **05. 串口通信（USART）**：[串口通信 USART 与 printf 重定向](./notes/05-串口通信USART与printf重定向.md)（已蓝板实操验收 GCC `_write()` 重定向、浮点打印与串口中断控灯 ✅）
+- [x] **06. 模数转换（ADC）与寻路小车实战**：[ADC 与 DAC 原理预习](./notes/06-ADC与DAC原理预习.md)（已实车验收 8 路多路复用器 + ADC1 + TB6612 + PD 蓝牙寻路小车 ✅）
+- [x] **07. DMA 直接内存访问与模块化开发**：[DMA 直接内存访问与模块化](./notes/07-DMA直接内存访问与模块化.md)（DMA 原理、`ReceiveToIdle_DMA` 空闲中断机制、VS Code「云端导模块」15 模块积木库已就绪 ✅；待蓝板实操验收）
 - [ ] **08. I2C 与 SPI 总线**：驱动 OLED 屏幕（SSD1306）、EEPROM 或外部 Flash
 - [ ] **09. 综合小项目实战**：结合多个外设完成完整应用
 

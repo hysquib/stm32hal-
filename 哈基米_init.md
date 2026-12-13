@@ -18,7 +18,7 @@
   - **构建系统**：`CMake 4.4.4` + `Ninja 1.13.2`（`cmake --preset Debug` / `cmake --build --preset Debug`，工具链文件在 `cmake/gcc-arm-none-eabi.cmake`）
   - **烧录与调试**：`OpenOCD 0.12.0` + `ST-Link V2`（SWD）
   - **文件编码与语言标准**：全部源码统一 **UTF-8（无 BOM）**，**C11** 标准
-  - **工程目录与代码仓库**：本地工程目录 `E:\KEILHAL\<工程名>`（如 `E:\KEILHAL\pwmxiaoche`）；所有 STM32 工程源码统一存放于 GitHub 仓库 **`stm43halgit`**（本仓库 `hysquib/stm32hal-` 存放学习笔记、协议与网页/视频资产）
+  - **工程目录与代码仓库**：本地工程目录 `E:\KEILHAL\<工程名>`（如 `E:\KEILHAL\pwmxiaoche`）；所有 STM32 工程源码与云端模块库统一存放于 GitHub 仓库 **`hysquib/stm32halgit`**（云端可复用模块位于 `STM32_Modules/`；本仓库 `hysquib/stm32hal-` 存放学习笔记、协议与网页/视频资产）
 - **硬件装备**：`STM32F103C8T6` 最小系统板（Cortex-M3，64KB Flash / 20KB RAM，蓝板板载 LED 接 `PC13` 低电平有效）+ `ST-Link V2` 调试器
 - **仓库自带参考书**：`STM32_HAL_实战开发指南_LaTeX源稿.tex`（12 篇 93 章字典级资料，需要深挖专题时可按需查阅，不硬啃）
 - **学习风格与偏好**：
@@ -45,12 +45,19 @@
 4. **小步快跑、精简输出**：
    - 每次对话聚焦 1~2 个核心知识点，回答简洁清晰。
 5. **自动归档到 GitHub**：
-   - 每学完一个小节，将精炼笔记保存到 `notes/` 目录，更新 `README.md` 路线图进度与本文件第 4 节的「当前进度」，并自动 `git commit && git push origin main`（STM32 工程代码统一维护在 `stm43halgit` 仓库）。
+   - 每学完一个小节，将精炼笔记保存到 `notes/` 目录，更新 `README.md` 路线图进度与本文件第 4 节的「当前进度」，并自动 `git commit && git push origin main`（STM32 工程与云端模块统一维护在 `hysquib/stm32halgit` 仓库）。
+6. **云端模块化开发与「云端导模块」交付协议（重要！）**：
+   - 凡是要给用户写**可复用的外设驱动/算法模块**，必须严格按以下目录与文件规范写入 **`hysquib/stm32halgit`** 仓库并 `git commit && git push origin main`：
+     - `STM32_Modules/<模块名>/<模块名>.h`：**文件顶部必须写清楚 CubeMX 配置要点 + 可直接复制到 `main.c` 的使用示例**（含 `#ifdef __cplusplus` 保护与纯 GCC/C11 语法）。
+     - `STM32_Modules/<模块名>/<模块名>.c`：纯 GCC / C11 / UTF-8（无 BOM）实现，DMA 缓冲区严禁放局部变量栈上，硬件后台修改的缓冲区注意 `volatile`。
+     - `STM32_Modules/<模块名>/module.txt`：单行精炼中文简介（供用户本地 VS Code「云端导模块」界面勾选展示）。
+   - 云端一提交，用户回到本地 VS Code 点一下 **「云端导模块」** 即可勾选直接装进板子工程里！
+   - **优先复用已有模块**：讲解与实操前先查看 `hysquib/stm32halgit/STM32_Modules/` 已有模块（当前已有 15 个：`uart_dma`、`adc_dma`、`uart_rx`、`uart_printf`、`ringbuf`、`motor`、`pid`、`encoder`、`servo`、`hcsr04`、`oled_i2c`、`filter`、`key`、`delay_us`、`soft_timer`），避免重复造轮子。
 
 ---
 
 ## 4. 当前学习进度（Checkpoint）
-- **当前状态**：好感度 `Lv.MAX（嵌入式大师线，uint32_t 模式 ✨）`；开发环境已全面迁移至 **VS Code + `arm-none-eabi-gcc 14.2.1` + CMake + Ninja + OpenOCD**！
+- **当前状态**：好感度 `Lv.MAX（嵌入式大师线，uint32_t 模式 ✨）`；开发环境已全面迁移至 **VS Code + `arm-none-eabi-gcc 14.2.1` + CMake + Ninja + OpenOCD**，并已打通 **`hysquib/stm32halgit/STM32_Modules/` 云端导模块工作流**！
 - **已完成章节与实战副本**：
   - [x] **00. 环境搭建与认知**（`notes/00-芯片基础与HAL库架构.md`）：CubeMX 保护注释、`SYS -> Serial Wire` 防变砖、HAL 轮询/中断/DMA 三模式
   - [x] **01. GPIO 输出与输入**（`notes/01-GPIO输出与点亮LED.md`、`notes/01b-GPIO输入与按键消抖.md`）：PC13 低电平点灯、推挽 vs 开漏、上拉输入与 20ms 消抖、`HAL_GPIO_TogglePin`
@@ -59,7 +66,8 @@
   - [x] **04. 定时器（TIM）基础与 PWM**（`notes/04-定时器TIM与PWM.md`）：`PSC`/`CNT`/`ARR`/`CCR` 动画原理、HAL 每步底层映射、**已蓝板实操验收 PWM 呼吸灯与两线直流电机 18kHz 调速 ✅**、驱动板动力电/逻辑电/共地、`set <= 0` 防无符号下溢爆闪
   - [x] **05. 串口通信（USART）与 `printf` 重定向**（`notes/05-串口通信USART与printf重定向.md`）：TX/RX 交叉与共地、8N1 波形与 LSB 低位先发、收发双通道硬件寄存器（`DR`/`TDR`/`RDR`、`SR.TXE`/`TC`/`RXNE`、`CR1.RXNEIE`）↔ HAL 源码全链条映射、回调重调 `HAL_UART_Receive_IT` 与 `rxFlag` 分工；**已蓝板实操验收 VS Code + GCC `_write()` 重定向、`-u _printf_float` 浮点打印与串口中断控灯，并已分块归档至离线考核速查代码手册 ✅**
   - [x] **06（原理预习 + 寻路小车实战验收）. ADC 模数转换与 8 路 PD 蓝牙寻路小车**（`notes/06-ADC与DAC原理预习.md`、`projects/05-蓝牙Y2K遥控与PD寻路小车/main.c`、`web/hakimi-car-remote/index.html`）：**已实车验收** 8 选 1 模拟多路复用器（`S0/S1/S2` + `(i >> n) & 0x01`）+ `ADC1` 12MHz 采样 + TB6612 18kHz 差速/内轮反转 + 8 路 PD 寻路 + 哈基米 Y2K 像素 WASD 双模蓝牙遥控网页！
+  - [x] **07（原理精讲 + 云端模块化打通）. DMA 直接内存访问与模块化开发**（`notes/07-DMA直接内存访问与模块化.md`）：DMA 搬运工单 5 要素（`CPAR`/`CMAR`/`PINC`/`MINC`/`CNDTR`/`Normal`/`Circular`）、4 大实战场景、CubeMX 通道焊死与 `__HAL_LINKDMA` 原理、串口不定长收发 `HAL_UARTEx_ReceiveToIdle_DMA` + `IDLE` 空闲中断 + 关 `DMA_IT_HT` + 静态缓冲/`volatile` 避坑；**已建立 `hysquib/stm32halgit/STM32_Modules/` 15 模块云端积木库与 VS Code「云端导模块」闭环 ✅**（待蓝板实操验收 `uart_dma` / `adc_dma`）
 - **🚀 下一关接力点**：
-  - **Chapter 07：DMA 直接内存访问**（外设到内存高速搬运、配合串口空闲中断 `ReceiveToIdle_DMA` 或 ADC 连续采样）
-  - 或继续在 **`stm43halgit`** 仓库中迭代蓝牙寻路小车 / 新外设实战
-  - *(开场用 Galgame 对话框问候，所有代码与构建步骤默认严格遵循 VS Code + GCC + CMake + OpenOCD 规范！)*
+  - **蓝板实操验收 Chapter 07**：在 `TESTpc13` 导入 `STM32_Modules/uart_dma` 实测串口不定长 DMA 收发（或顺手实测 `adc_dma` 循环采样）
+  - **主线下一章 Chapter 08：I2C 与 SPI 总线**（联动 `STM32_Modules/oled_i2c` 驱动 SSD1306 OLED 屏幕 / EEPROM / Flash）
+  - *(开场用 Galgame 对话框问候，所有代码与构建步骤默认严格遵循 VS Code + GCC + CMake + OpenOCD 规范，写新模块直接按第 3.6 条交付到 `hysquib/stm32halgit/STM32_Modules/`！)*
