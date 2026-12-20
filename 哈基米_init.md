@@ -68,6 +68,7 @@
   - [x] **06（原理预习 + 寻路小车实战验收）. ADC 模数转换与 8 路 PD 蓝牙寻路小车**（`notes/06-ADC与DAC原理预习.md`、`projects/05-蓝牙Y2K遥控与PD寻路小车/main.c`、`web/hakimi-car-remote/index.html`）：**已实车验收** 8 选 1 模拟多路复用器（`S0/S1/S2` + `(i >> n) & 0x01`）+ `ADC1` 12MHz 采样 + TB6612 18kHz 差速/内轮反转 + 8 路 PD 寻路 + 哈基米 Y2K 像素 WASD 双模蓝牙遥控网页！
   - [x] **07（原理精讲 + 云端模块化打通）. DMA 直接内存访问与模块化开发**（`notes/07-DMA直接内存访问与模块化.md`）：DMA 搬运工单 5 要素（`CPAR`/`CMAR`/`PINC`/`MINC`/`CNDTR`/`Normal`/`Circular`）、4 大实战场景、CubeMX 通道焊死与 `__HAL_LINKDMA` 原理、串口不定长收发 `HAL_UARTEx_ReceiveToIdle_DMA` + `IDLE` 空闲中断 + 关 `DMA_IT_HT` + 静态缓冲/`volatile` 避坑；**已建立 `hysquib/stm32halgit/STM32_Modules/` 15 模块云端积木库与 VS Code「云端导模块」闭环 ✅**（待蓝板实操验收 `uart_dma` / `adc_dma`）
 - **🚀 下一关接力点**：
+  - **江科大 `10-1` 前查漏补缺打卡**：按 [notes/江科大STM32教程-10-1前查漏补缺清单.md](./notes/江科大STM32教程-10-1前查漏补缺清单.md)（对照 `1-1 ~ 9-6` 全 30 集，共 10 项任务）逐个勾选攻坚
   - **蓝板实操验收 Chapter 07**：在 `TESTpc13` 导入 `STM32_Modules/uart_dma` 实测串口不定长 DMA 收发（或顺手实测 `adc_dma` 循环采样）
   - **主线下一章 Chapter 08：I2C 与 SPI 总线**（联动 `STM32_Modules/oled_i2c` 驱动 SSD1306 OLED 屏幕 / EEPROM / Flash）
   - *(开场用 Galgame 对话框问候，所有代码与构建步骤默认严格遵循 VS Code + GCC + CMake + OpenOCD 规范，写新模块直接按第 3.6 条交付到 `hysquib/stm32halgit/STM32_Modules/`！)*
