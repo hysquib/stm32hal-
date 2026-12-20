@@ -31,6 +31,7 @@
 | :---: | :--- | :--- | :---: |
 | **专题 01** | [stm32_adc_8ch_mux_guide.mp4](./stm32_adc_8ch_mux_guide.mp4) | 八路模拟循迹/多路复用 ADC 采集实战指南 | 01m16s |
 | **专题 02** | [stm32_pid_line_follower.mp4](./stm32_pid_line_follower.mp4) | STM32 PID 循迹小车闭环控制原理与调参指南 | 02m40s |
+| **专题 03** | [stm32_tim_ic_pwmi_registers_silent.mp4](./stm32_tim_ic_pwmi_registers_silent.mp4) | **纯无声字幕版**：TIM 输入捕获与 PWMI 寄存器底层原理深度精讲（`PA6` 单线交叉、`PSC/CNT/ARR`、`CCR1/2`、`SMCR` 禁双清零、16 位溢出与 `pwmi_ic` 映射） | 03m31s |
 
 ---
 
