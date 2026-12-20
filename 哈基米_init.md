@@ -52,7 +52,7 @@
      - `STM32_Modules/<模块名>/<模块名>.c`：纯 GCC / C11 / UTF-8（无 BOM）实现，DMA 缓冲区严禁放局部变量栈上，硬件后台修改的缓冲区注意 `volatile`。
      - `STM32_Modules/<模块名>/module.txt`：单行精炼中文简介（供用户本地 VS Code「云端导模块」界面勾选展示）。
    - 云端一提交，用户回到本地 VS Code 点一下 **「云端导模块」** 即可勾选直接装进板子工程里！
-   - **优先复用已有模块**：讲解与实操前先查看 `hysquib/stm32halgit/STM32_Modules/` 已有模块（当前已有 15 个：`uart_dma`、`adc_dma`、`uart_rx`、`uart_printf`、`ringbuf`、`motor`、`pid`、`encoder`、`servo`、`hcsr04`、`oled_i2c`、`filter`、`key`、`delay_us`、`soft_timer`），避免重复造轮子。
+   - **优先复用已有模块**：讲解与实操前先查看 `hysquib/stm32halgit/STM32_Modules/` 已有模块（当前已有 16 个：`uart_dma`、`adc_dma`、`uart_rx`、`uart_printf`、`ringbuf`、`motor`、`pid`、`encoder`、`servo`、`hcsr04`、`oled_debug`、`oled_i2c`、`filter`、`key`、`delay_us`、`soft_timer`），避免重复造轮子。
 
 ---
 
