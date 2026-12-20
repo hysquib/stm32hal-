@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STM32F103C8T6 HAL 离线考核代码手册 v2（按 main.c 分块版）</title>
+  <title>STM32F103C8T6 HAL 离线考核代码手册 v3（江科大 10-1 前全覆盖）</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -221,11 +221,11 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span>🐱 STM32F103C8T6 HAL 离线考核代码手册 v2</span>
-      <span class="badge-offline">100% 离线 · 按 main.c 位置严格分块</span>
+      <span>🐱 STM32F103C8T6 HAL 离线考核代码手册 v3</span>
+      <span class="badge-offline">100% 离线 · 江科大 10-1 前全覆盖</span>
     </div>
     <div class="controls">
-      <input id="searchBox" class="search-input" type="text" placeholder="🔍 搜：非阻塞按键 / PWM / ADC / printf..." />
+      <input id="searchBox" class="search-input" type="text" placeholder="🔍 搜：OLED / PWMI / 编码器 / HEX数据包 / ETR / BOOT0..." />
       <a href="index.html" class="btn" style="text-decoration:none;border-color:var(--accent);color:var(--accent);">📚 全部笔记文档站</a>
       <button id="themeBtn" class="btn">☀️ 切换亮/暗色</button>
     </div>
@@ -243,16 +243,20 @@
 
   <div class="layout">
     <aside class="sidebar">
-      <div class="side-title">模块导航（全分块）</div>
+      <div class="side-title">模块导航（1-1 ~ 9-6 全覆盖）</div>
       <a class="nav-link" href="#sec-00">🛡️ 00. 考前 CubeMX 必勾清单</a>
-      <a class="nav-link" href="#sec-01">💡 01. GPIO 点灯 & 阻塞按键</a>
+      <a class="nav-link" href="#sec-01">💡 01. GPIO 点灯 &amp; 阻塞按键</a>
       <a class="nav-link" href="#sec-key">🔘 01b. 非阻塞按键模板（短/长按）</a>
       <a class="nav-link" href="#sec-02">⏱️ 02. SysTick 非阻塞定时任务</a>
-      <a class="nav-link" href="#sec-03">⚡ 03. 外部中断 EXTI 框架</a>
-      <a class="nav-link" href="#sec-04">🎚️ 04. 定时器 TIM & PWM 电机</a>
-      <a class="nav-link" href="#sec-05">📡 05. 串口 printf & 中断收发</a>
-      <a class="nav-link" href="#sec-06">📊 06. ADC 采样 & 均值滤波</a>
-      <a class="nav-link" href="#sec-07">🚚 07. DMA 串口不定长 & ADC 循环</a>
+      <a class="nav-link" href="#sec-oled">🖥️ 02b. OLED 调试屏（免 CubeMX）</a>
+      <a class="nav-link" href="#sec-03">⚡ 03. EXTI / NVIC &amp; EC11 编码器</a>
+      <a class="nav-link" href="#sec-04">🎚️ 04. TIM 中断 / ETR / PWM 舵机电机</a>
+      <a class="nav-link" href="#sec-ic">📐 04b. TIM 输入捕获 IC &amp; PWMI</a>
+      <a class="nav-link" href="#sec-enc">🔄 04c. TIM 硬件编码器测速</a>
+      <a class="nav-link" href="#sec-05">📡 05. 串口 printf &amp; 数据包状态机</a>
+      <a class="nav-link" href="#sec-06">📊 06. ADC 单/多通道 &amp; 4 模式</a>
+      <a class="nav-link" href="#sec-07">🚚 07. DMA 串口/ADC/M2M 转运</a>
+      <a class="nav-link" href="#sec-tools">🛠️ 08. BOOT0 串口下载 &amp; 重映射</a>
       <a class="nav-link" href="#sec-combo">🔥 综合模板：ADC+PWM+串口</a>
       <a class="nav-link" href="#sec-api">🧰 附录：高频 API 速查表</a>
     <div class="side-title" style="margin-top:12px;">跳转全套笔记</div>
@@ -548,10 +552,86 @@ if (now - tickTask2 >= 200)
         </div>
       </section>
 
-      <!-- 03 -->
-      <section id="sec-03" class="section-card" data-keywords="exti 外部中断 callback 按键中断 nvic volatile 下降沿">
+      <!-- 02b OLED DEBUG -->
+      <section id="sec-oled" class="section-card" data-keywords="oled oled_debug 调试屏 显示屏 4-1 4-2 软件i2c 免cubemx 单步调试 断点 openocd hex bin float">
         <div class="sec-header">
-          <h2 class="sec-title">⚡ 03. 外部中断（EXTI）分块框架</h2>
+          <h2 class="sec-title">🖥️ 02b. OLED 调试屏（免 CubeMX）&amp; VS Code 单步调试</h2>
+          <span class="tag">对应江科大 [4-1] [4-2] · 不含 10-1 I2C 协议</span>
+        </div>
+        <div class="note-box warn">
+          <b>四大调试法</b>：点灯信号弹 / 串口长日志 / <b>OLED 随身仪表盘</b> / <b>ST-Link 硬件断点（<code>F5 / F10 / F11</code>）</b>。<br>
+          <b>接线与边界</b>：默认 <code>VCC→3.3V, GND→GND, SCL→PB6, SDA→PB7</code>（<b>4 针模块插前必看背板丝印防 VCC/GND 反接！</b>）。VS Code「云端导模块」导入 <b><code>STM32_Modules/oled_debug</code></b> 即可<b>完全免 CubeMX</b> 自动初始化（内置 95 个 ASCII，<b>8 行 × 21 列</b>；拔屏不卡死；换脚用 <code>OLED_Debug_InitPins()</code>）。
+        </div>
+
+        <div class="part-box part-inc">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📘 头文件 / 零残留宏</span>
+              <span class="part-slot">USER CODE BEGIN Includes</span>
+              <span class="part-desc">加上 oled_debug 自动亮屏；删掉模块自动变空宏，零报错零 Flash 占用！</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>#if __has_include("oled_debug.h")
+  #include "oled_debug.h"
+#else
+  #define OLED_Debug_Init()                 ((void)0)
+  #define OLED_Debug_InitPins(a, b, c, d)   ((void)0)
+  #define OLED_Debug_Clear()                ((void)0)
+  #define OLED_Debug_ClearRow(r)            ((void)0)
+  #define OLED_Debug_ShowChar(r, c, ch)     ((void)0)
+  #define OLED_Debug_ShowString(r, c, s)    ((void)0)
+  #define OLED_Debug_ShowNum(r, c, n, l)    ((void)0)
+  #define OLED_Debug_ShowSignedNum(r,c,n,l) ((void)0)
+  #define OLED_Debug_ShowHexNum(r, c, n, l) ((void)0)
+  #define OLED_Debug_ShowBinNum(r, c, n, l) ((void)0)
+  #define OLED_Debug_ShowFloat(r, c, v, d)  ((void)0)
+  #define OLED_Debug_Printf(r, c, ...)      ((void)0)
+#endif</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">字符串 / 无符号 / 有符号 / 十六进制 / 二进制 / 浮点（免 -u _printf_float！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>OLED_Debug_Init();                        // 自动开时钟并配 PB6/PB7 开漏输出
+OLED_Debug_ShowString(0, 0, "OLED Debug Ready!");
+OLED_Debug_ShowNum(1, 0, 42U, 4);         // 显示 "0042"（左侧补 0 防残影）
+OLED_Debug_ShowSignedNum(2, 0, -12, 3);   // 显示 "-012"
+OLED_Debug_ShowString(3, 0, "0x");
+OLED_Debug_ShowHexNum(3, 2, 0x1A2BU, 4);  // 显示 "1A2B"
+OLED_Debug_ShowBinNum(3, 8, 0xA5U, 8);    // 显示 "10100101"
+OLED_Debug_ShowFloat(4, 0, 3.30f, 2);     // 纯整数缩放，不依赖 -u _printf_float</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">左对齐补空格防 "9000" 残影 + 可在 cnt++ 行打断点按 F5/F10</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>static uint32_t tickOled = 0, cnt = 0;
+if (HAL_GetTick() - tickOled &gt;= 500U)
+{
+    tickOled = HAL_GetTick();
+    cnt++; // 可在此行打红点断点，F5 启动 OpenOCD 单步观察 cnt
+    OLED_Debug_Printf(6, 0, "Cnt:%-6lu", (unsigned long)cnt); // %-6lu 覆盖旧尾巴
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section id="sec-03" class="section-card" data-keywords="exti 外部中断 callback 按键中断 nvic volatile 下降沿 afio 互斥 exti9_5 exti15_10 优先级分组 group4 旋转编码器 ec11 红外计次 5-1 5-2">
+        <div class="sec-header">
+          <h2 class="sec-title">⚡ 03. 外部中断（EXTI / NVIC）&amp; EC11 旋转编码器计次</h2>
           <span class="tag warn">中断回调里严禁 HAL_Delay</span>
         </div>
         <div class="note-box warn">
@@ -610,12 +690,75 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13); // 【改这里】中断后要做的动作
 }</code></pre>
         </div>
+
+        <div class="sub-heading">🧠 AFIO 互斥 / 7 个 NVIC 通道 / Group 0~4 分组速查（江科大 [5-1]）</div>
+        <table>
+          <thead>
+            <tr><th>机制</th><th>核心规则</th><th>考场避坑点</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>AFIO 同号互斥</b></td><td><code>EXTI0~15</code> 同号引脚（如 <code>PA0/PB0/PC0</code>）多选一</td><td>异号（<code>PA0+PB1</code>）可并行；未选中脚仍可当普通 GPIO/外设</td></tr>
+            <tr><td><b>7 个 NVIC 通道</b></td><td><code>EXTI0~4</code> 独享 VIP；<code>5~9</code> 拼 <code>EXTI9_5_IRQn</code>；<code>10~15</code> 拼 <code>EXTI15_10_IRQn</code></td><td><b>同车引脚共用 1 个优先级槽位</b>（如 <code>PA5</code> 与 <code>PB6</code> 无法分高低）</td></tr>
+            <tr><td><b>NVIC 优先级分组</b></td><td>F103 高 4 位切给「抢占」+「响应」；CubeMX 默认 <b><code>Group 4</code></b>（4 位全抢占 <code>0~15</code>）</td><td><code>Group 2</code>（2+2）江科大常用；<b>响应优先级只排队不打断</b></td></tr>
+          </tbody>
+        </table>
+
+        <div class="sub-heading">模块 3B：EXTI 旋转编码器（EC11）正交计次 &amp; 红外计次（江科大 [5-2]）</div>
+        <div class="note-box">
+          <b>CubeMX 配置</b>：<code>PB0</code>（A 相）→ <code>GPIO_EXTI0</code>、<code>PB1</code>（B 相）→ <code>GPIO_EXTI1</code>（异号不冲突，避开 <code>PB6/PB7</code> OLED），均设 <b>Falling edge + Pull-up</b>，NVIC 勾选 <code>EXTI0</code> 与 <code>EXTI1</code>。若做<b>对射式红外传感器计次</b>，只需单脚下降沿在回调里 <code>irCount++</code> 即可！
+        </div>
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">EC11 累计计数值（正转 +1，反转 -1）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>volatile int32_t ec11Count = 0; // 中断改、主循环读 -> 必加 volatile</code></pre>
+        </div>
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 中断回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">A 下降沿看 B、B 下降沿看 A 判断正反转（与 3A 合并放进同一回调！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == GPIO_PIN_0) // A 相 (PB0) 下降沿：读 B 相 (PB1)
+    {
+        if (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_1) == GPIO_PIN_RESET) ec11Count--;
+    }
+    else if (GPIO_Pin == GPIO_PIN_1) // B 相 (PB1) 下降沿：读 A 相 (PB0)
+    {
+        if (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_0) == GPIO_PIN_RESET) ec11Count++;
+    }
+}</code></pre>
+        </div>
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">临界区快照读取多字节 ec11Count，防止读一半被中断打断</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>__disable_irq();
+int32_t snapEnc = ec11Count;
+__enable_irq();
+// 可直接传给 OLED_Debug_ShowSignedNum(4, 0, snapEnc, 4) 或 printf 打印</code></pre>
+        </div>
       </section>
 
       <!-- 04 -->
-      <section id="sec-04" class="section-card" data-keywords="tim 定时器中断 pwm 呼吸灯 直流电机 调速 psc arr ccr">
+      <section id="sec-04" class="section-card" data-keywords="tim 定时器中断 pwm 呼吸灯 直流电机 调速 psc arr ccr etr 外部时钟 计次 舵机 sg90 50hz arpe 影子寄存器 uif oc pwm1 pwm2 6-1 6-2 6-3 6-4">
         <div class="sec-header">
-          <h2 class="sec-title">🎚️ 04. 定时器（TIM）中断 & PWM 呼吸灯 / 电机调速</h2>
+          <h2 class="sec-title">🎚️ 04. 定时器（TIM）中断 / ETR 外部时钟 / PWM（灯·舵机·电机）</h2>
           <span class="tag">72MHz 参数表 + 严格分块</span>
         </div>
 
@@ -626,6 +769,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
           <tbody>
             <tr><td><b>1ms / 10ms / 1s 定时中断</b></td><td><code>71</code> / <code>719</code> / <code>7199</code></td><td><code>999</code> / <code>999</code> / <code>9999</code></td><td>1ms / 10ms / 1s</td></tr>
             <tr><td><b>LED 呼吸灯 PWM</b></td><td><code>71</code></td><td><code>999</code></td><td>1 kHz（占空比 0~999）</td></tr>
+            <tr><td><b>SG90 舵机 50Hz PWM</b></td><td><code>71</code></td><td><code>19999</code></td><td><b>20ms / 50Hz</b>（CCR <code>500~2500</code> → 0°~180°）</td></tr>
+            <tr><td><b>1MHz 测周基准（输入捕获）</b></td><td><code>71</code></td><td><code>65535</code></td><td>1μs / 格（测低中频最稳）</td></tr>
             <tr><td><b>直流电机无啸叫 PWM</b></td><td><code>0</code></td><td><code>3999</code></td><td><b>18 kHz</b>（占空比 0~3999）</td></tr>
           </tbody>
         </table>
@@ -648,11 +793,12 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
             <div class="part-meta">
               <span class="part-badge">🚀 主函数初始化区</span>
               <span class="part-slot">USER CODE BEGIN 2</span>
-              <span class="part-desc">⚠️ 必须手写启动！CubeMX 的 Init 不会自动启动定时器</span>
+              <span class="part-desc">⚠️ 先清 UIF 标志防上电瞬间误进中断，再启动定时器！</span>
             </div>
             <button class="copy-btn">📋 复制本块</button>
           </div>
-          <pre><code>HAL_TIM_Base_Start_IT(&htim2); // 启动 TIM2 并使能溢出更新中断</code></pre>
+          <pre><code>__HAL_TIM_CLEAR_FLAG(&amp;htim2, TIM_FLAG_UPDATE); // 清掉 Init 产生的初始更新标志
+HAL_TIM_Base_Start_IT(&amp;htim2);                  // 启动 TIM2 并使能溢出更新中断</code></pre>
         </div>
 
         <div class="part-box part-cb">
@@ -741,10 +887,211 @@ void PWM_SetPercent(uint8_t percent)
     __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, ccr);        // 写入硬件寄存器
 }</code></pre>
         </div>
+
+        <div class="sub-heading">模块 4C：TIM2 外部时钟模式 ETR2 硬件计次（零中断，江科大 [6-2] 后半）</div>
+        <div class="note-box">
+          <b>CubeMX 配置</b>：<code>TIM2 → Clock Source</code> 选 <b>ETR2</b>（默认 <code>PA0</code> 接收外部脉冲）→ <code>Trigger Filter = 0x0F</code>（硬件防抖滤波）→ <code>PSC = 0</code>、<code>ARR = 65535</code>（若需每 10 个脉冲中断一次则 <code>ARR = 9</code>）。
+        </div>
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">启动外部脉冲计数（无需开中断，纯硬件自己数！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_TIM_Base_Start(&amp;htim2); // 只需计次不需溢出中断；要中断则改用 Start_IT</code></pre>
+        </div>
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">直接读取 CNT 寄存器即可得到累计脉冲数</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint16_t extCnt = (uint16_t)__HAL_TIM_GET_COUNTER(&amp;htim2); // 读取 PA0 累计脉冲</code></pre>
+        </div>
+
+        <div class="sub-heading">模块 4D：SG90 舵机 50Hz PWM（江科大 [6-4]）&amp; 输出比较补漏（[6-3]）</div>
+        <div class="note-box warn">
+          <b>舵机参数与接线</b>：<code>PSC = 71</code>、<code>ARR = 19999</code>（周期 <b>20ms / 50Hz</b>，1 格 = <code>1μs</code>）；建议独立 <b>5V</b> 供电并与蓝板 <b>共地 GND</b>（日常可直接导入云端积木 <code>STM32_Modules/servo</code>）。<br>
+          <b>输出比较（OC）补漏</b>：<code>PWM1</code>（<code>CNT &lt; CCR</code> 有效）vs <code>PWM2</code>（极性相反）；还有冻结 / 匹配有效 / 匹配翻转（Toggle）模式；高级定时器 <b>TIM1</b> 支持互补输出与死区时间（防 H 桥上下管直通短路）。
+        </div>
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">SG90 角度控制（0°→500μs, 90°→1500μs, 180°→2500μs）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void Servo_SetAngle(float angle)
+{
+    if (angle &lt; 0.0f)   angle = 0.0f;
+    if (angle &gt; 180.0f) angle = 180.0f;
+    uint32_t ccr = (uint32_t)(500.0f + (angle * 2000.0f) / 180.0f);
+    __HAL_TIM_SET_COMPARE(&amp;htim2, TIM_CHANNEL_1, ccr); // 启动前先调 HAL_TIM_PWM_Start
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 04b IC & PWMI -->
+      <section id="sec-ic" class="section-card" data-keywords="输入捕获 ic pwmi 测频率 测占空比 测周法 测频法 中界频率 主从触发 reset tim3 hal_tim_ic_start readcapturedvalue 6-5 6-6">
+        <div class="sec-header">
+          <h2 class="sec-title">📐 04b. TIM 输入捕获（IC）&amp; PWMI 测频率/占空比</h2>
+          <span class="tag">对应江科大 [6-5] [6-6] · 主从触发自动清零</span>
+        </div>
+        <div class="note-box">
+          <b>核心原理</b>：捕获到有效边沿瞬间硬件锁存 <code>CNT → CCR</code>。<b>测频法</b>（闸门时间数脉冲）适合<b>高频</b>；<b>测周法</b>（本例：1MHz 标准时钟测 1 个周期）适合<b>中低频</b>。<br>
+          <b>CubeMX 配置（TIM3，<code>PA6</code> 可直接用杜邦线接 <code>PA0</code> 自发自收实测！）</b>：<br>
+          • <code>Slave Mode</code> 选 <b>Reset Mode</b>，<code>Trigger Source</code> 选 <b>TI1FP1</b>（每次上升沿自动清零 <code>CNT</code>！）；<br>
+          • <code>Channel1</code> 选 <b>Input Capture direct mode</b>（<b>Rising Edge</b> 测整个周期）；<br>
+          • <code>Channel2</code> 选 <b>Input Capture indirect mode</b>（<b>Falling Edge</b> 交叉捕获测高电平脉宽）；<br>
+          • <code>PSC = 71</code>（得 <b>1 MHz</b> 测周基准，1 格 = <code>1μs</code>），<code>ARR = 65535</code>。
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">同时启动 TIM3 通道 1（周期）与通道 2（脉宽）输入捕获</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_TIM_IC_Start(&amp;htim3, TIM_CHANNEL_1); // 直接捕获上升沿 -&gt; 存周期 CCR1
+HAL_TIM_IC_Start(&amp;htim3, TIM_CHANNEL_2); // 交叉捕获下降沿 -&gt; 存高电平脉宽 CCR2</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">读出实测频率（Hz）与占空比（%），内置防除零</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 获取实测频率 (Hz)，基准时钟 1MHz */
+uint32_t IC_GetFreq_Hz(void)
+{
+    uint32_t ccr1 = HAL_TIM_ReadCapturedValue(&amp;htim3, TIM_CHANNEL_1);
+    return (ccr1 == 0U) ? 0U : (1000000UL / (ccr1 + 1UL));
+}
+
+/* 获取实测占空比 (0 ~ 100%) */
+uint32_t IC_GetDuty_Pct(void)
+{
+    uint32_t ccr1 = HAL_TIM_ReadCapturedValue(&amp;htim3, TIM_CHANNEL_1);
+    uint32_t ccr2 = HAL_TIM_ReadCapturedValue(&amp;htim3, TIM_CHANNEL_2);
+    return (ccr1 == 0U) ? 0U : (((ccr2 + 1UL) * 100UL) / (ccr1 + 1UL));
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">每 200ms 读取并串口打印频率和占空比</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>static uint32_t tickIc = 0;
+if (HAL_GetTick() - tickIc &gt;= 200U)
+{
+    tickIc = HAL_GetTick();
+    printf("Freq=%lu Hz | Duty=%lu%%\r\n",
+           (unsigned long)IC_GetFreq_Hz(),
+           (unsigned long)IC_GetDuty_Pct());
+}</code></pre>
+        </div>
+      </section>
+
+      <!-- 04c Hardware Encoder -->
+      <section id="sec-enc" class="section-card" data-keywords="编码器 encoder 正交 四倍频 测速 int16_t tim3 encoder_start rpm 6-7 6-8">
+        <div class="sec-header">
+          <h2 class="sec-title">🔄 04c. TIM 硬件编码器接口（Encoder）&amp; 电机测速</h2>
+          <span class="tag warn">对应江科大 [6-7] [6-8] · 读值必强转 int16_t！</span>
+        </div>
+        <div class="note-box warn">
+          <b>CubeMX 配置</b>：<code>TIM3 → Combined Channels</code> 选 <b>Encoder Mode</b>（默认接 <code>PA6=A相, PA7=B相</code>）→ <code>Encoder Mode</code> 选 <b>Encoder Mode TI1 and TI2（四倍频！）</b>→ <code>ARR = 65535</code>，<code>Input Filter = 6~10</code>（抗毛刺）；另配 <code>TIM2</code> 定时中断每 <b>100ms</b>（<code>PSC=7199, ARR=999</code>）读取增量。反转方向反了只需把 CH1/CH2 极性任改一个为 <code>Falling</code> 或交换接线！<br>
+          💡 <i>VS Code「云端导模块」已有封装好的 <code>STM32_Modules/encoder</code> 可直接导入！</i>
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">有符号增量（正转 &gt; 0，反转 &lt; 0）与更新标志</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>volatile int16_t encDelta = 0; // 每 100ms 脉冲增量（必须是有符号 int16_t！）
+volatile uint8_t encReady = 0;</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">启动 TIM3 双通道硬件编码器 + 启动 TIM2 100ms 测速定时器</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>HAL_TIM_Encoder_Start(&amp;htim3, TIM_CHANNEL_ALL); // 开启硬件四倍频自动加减计数
+__HAL_TIM_SET_COUNTER(&amp;htim3, 0);
+__HAL_TIM_CLEAR_FLAG(&amp;htim2, TIM_FLAG_UPDATE);
+HAL_TIM_Base_Start_IT(&amp;htim2);                  // 每 100ms 结算一次速度</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 定时中断回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">强转 (int16_t) 把反转的 65535 还原成 -1，读完立刻清零 CNT！</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim-&gt;Instance == TIM2)
+    {
+        encDelta = (int16_t)__HAL_TIM_GET_COUNTER(&amp;htim3); // ⚠️ 强转 int16_t 处理反转负数！
+        __HAL_TIM_SET_COUNTER(&amp;htim3, 0);                  // 读后清零，下个 100ms 重新累计
+        encReady = 1;
+    }
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">打印速度增量及换算 RPM 示例</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (encReady)
+{
+    encReady = 0;
+    /* 若电机编码器 1 圈输出 13×4×30=1560 脉冲，100ms 采样周期：
+     * float rpm = (encDelta * 600.0f) / 1560.0f; */
+    printf("Speed=%d pulse/100ms\r\n", (int)encDelta);
+}</code></pre>
+        </div>
       </section>
 
       <!-- 05 -->
-      <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf _write gcc cmake _printf_float receive_it 接收中断 回调">
+      <section id="sec-05" class="section-card" data-keywords="usart uart 串口 printf _write gcc cmake _printf_float receive_it 接收中断 回调 hex 数据包 文本数据包 状态机 fsm 帧头 帧尾 粘包 strcmp utf8 gbk 乱码 奇偶校验 9-1 9-2 9-3 9-4 9-5">
         <div class="sec-header">
           <h2 class="sec-title">📡 05. 串口（USART1）printf 重定向 &amp; 中断接收控灯</h2>
           <span class="tag">PA9=TX · PA10=RX · 115200 8N1 · GCC实测通过✅</span>
@@ -860,10 +1207,161 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     }
 }</code></pre>
         </div>
+
+        <div class="note-box">
+          <b>串口编码 / 校验速记（江科大 [9-1][9-2] 补漏）</b>：中文乱码是因为源文件 <b>UTF-8</b> 与串口助手默认 <b>GBK/GB2312</b> 不一致（两边对齐即可）；奇偶校验位（Even/Odd）可检出单 bit 错；STM32 接收端默认 <b>16 倍过采样</b> 在每个 bit 中间连续采 3 次投票，大幅抗毛刺。
+        </div>
+
+        <div class="sub-heading">模块 5B：HEX 固定包长数据包状态机（0xFF + 4字节载荷 + 0xFE，江科大 [9-4][9-5]）</div>
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">三态 FSM 变量（S0 等包头 → S1 收载荷 → S2 等包尾）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint8_t          hexRxByte = 0;      // 每次中断收 1 字节
+uint8_t          hexRxState = 0;     // 0=等0xFF  1=收4字节  2=等0xFE
+uint8_t          hexRxIdx   = 0;
+uint8_t          hexRxBuf[4] = {0};  // 存放解包后的 4 字节数据
+volatile uint8_t hexRxFlag  = 0;     // 1=收到一帧完整 HEX 数据包</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 回调 / 发送函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">发送 HEX 包 + 中断状态机解包（与模块 5A 二选一放进回调！）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 发送一帧固定 HEX 数据包：FF [D0 D1 D2 D3] FE */
+void UART_SendHexPacket(const uint8_t data[4])
+{
+    uint8_t frame[6] = {0xFF, data[0], data[1], data[2], data[3], 0xFE};
+    HAL_UART_Transmit(&amp;huart1, frame, 6U, HAL_MAX_DELAY);
+}
+
+/* 接收中断回调（Init 区先调 1 次 HAL_UART_Receive_IT(&amp;huart1, &amp;hexRxByte, 1)） */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart-&gt;Instance == USART1)
+    {
+        if (hexRxState == 0) {
+            if (hexRxByte == 0xFF) { hexRxState = 1; hexRxIdx = 0; }
+        } else if (hexRxState == 1) {
+            hexRxBuf[hexRxIdx++] = hexRxByte;
+            if (hexRxIdx &gt;= 4U) hexRxState = 2;
+        } else if (hexRxState == 2) {
+            if (hexRxByte == 0xFE) { hexRxFlag = 1; }
+            hexRxState = 0; // 无论包尾对错都回到 S0 等下一帧
+        }
+        HAL_UART_Receive_IT(&amp;huart1, &amp;hexRxByte, 1); // 必重挂门铃！
+    }
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">收到整包 HEX 数据后原样回发并打印</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (hexRxFlag)
+{
+    hexRxFlag = 0;
+    UART_SendHexPacket(hexRxBuf);
+    printf("HEX: %02X %02X %02X %02X\r\n",
+           hexRxBuf[0], hexRxBuf[1], hexRxBuf[2], hexRxBuf[3]);
+}</code></pre>
+        </div>
+
+        <div class="sub-heading">模块 5C：文本可变包长数据包状态机（@CMD\r\n，江科大 [9-4][9-5]）</div>
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">帧头 '@' + 可变字符载荷 + 帧尾 "\r\n"（与第 07 章 DMA+IDLE 方案互补）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>#define TXT_RX_MAX 32U
+uint8_t          txtRxByte = 0;
+uint8_t          txtRxState = 0;      // 0=等'@'  1=收文本直到'\r'  2=验'\n'
+uint8_t          txtRxIdx   = 0;
+char             txtRxBuf[TXT_RX_MAX];
+volatile uint8_t txtRxFlag  = 0;</code></pre>
+        </div>
+
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 中断回调函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">文本状态机解包（防缓冲区溢出；与 5A/5B 三选一放入回调）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    if (huart-&gt;Instance == USART1)
+    {
+        if (txtRxState == 0) {
+            if (txtRxByte == '@' &amp;&amp; txtRxFlag == 0) { txtRxState = 1; txtRxIdx = 0; }
+        } else if (txtRxState == 1) {
+            if (txtRxByte == '\r') {
+                txtRxState = 2;
+            } else if (txtRxIdx &lt; TXT_RX_MAX - 1U) {
+                txtRxBuf[txtRxIdx++] = (char)txtRxByte;
+            } else {
+                txtRxState = 0; // 超长丢弃防溢出
+            }
+        } else if (txtRxState == 2) {
+            if (txtRxByte == '\n') {
+                txtRxBuf[txtRxIdx] = '\0';
+                txtRxFlag = 1;
+            }
+            txtRxState = 0;
+        }
+        HAL_UART_Receive_IT(&amp;huart1, &amp;txtRxByte, 1); // 必重挂门铃！
+    }
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">用 strcmp 匹配 "@LED_ON\r\n" / "@LED_OFF\r\n"（大数据流建议改用第 07 章 DMA+IDLE）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>if (txtRxFlag)
+{
+    txtRxFlag = 0;
+    if (strcmp(txtRxBuf, "LED_ON") == 0) {
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+        printf("OK: LED_ON\r\n");
+    } else if (strcmp(txtRxBuf, "LED_OFF") == 0) {
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+        printf("OK: LED_OFF\r\n");
+    } else {
+        printf("ERR: %s\r\n", txtRxBuf);
+    }
+}</code></pre>
+        </div>
       </section>
 
       <!-- 06 -->
-      <section id="sec-06" class="section-card" data-keywords="adc 模数转换 电压 电位器 校准 均值滤波 calibration getvalue">
+      <section id="sec-06" class="section-card" data-keywords="adc 模数转换 电压 电位器 校准 均值滤波 calibration getvalue 多通道 扫描模式 规则组 转换时间 对齐 trgo awd 模拟看门狗 configchannel 7-1 7-2">
         <div class="sec-header">
           <h2 class="sec-title">📊 06. ADC 模数转换（单通道采样 + 上电校准 + 均值滤波）</h2>
           <span class="tag danger">输入电压严禁超 3.3V</span>
@@ -947,10 +1445,73 @@ uint16_t ADC1_ReadAverage(uint8_t times)
     // printf("ADC=%4u | V=%.2fV\r\n", adcRaw, adcVoltage); // 若开了串口可取消注释
 }</code></pre>
         </div>
+
+        <div class="sub-heading">📋 ADC 规则组 4 种模式 &amp; 转换时间公式（江科大 [7-1] 补全）</div>
+        <table>
+          <thead>
+            <tr><th>转换模式</th><th>是否循环 / 扫描</th><th>核心特性与适用场景</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>单次非扫描</b></td><td>Continuous=OFF / Scan=OFF</td><td>手动触发 1 次测 1 个通道就停（本节 6A 基础用法）</td></tr>
+            <tr><td><b>连续非扫描</b></td><td>Continuous=ON / Scan=OFF</td><td>触发 1 次后不断重复测同一通道，随时读最新值</td></tr>
+            <tr><td><b>单次扫描</b></td><td>Continuous=OFF / Scan=ON</td><td>按 Rank 顺序扫一轮多通道（<b>⚠️ 必须配 DMA 防 <code>DR</code> 覆盖！</b>）</td></tr>
+            <tr><td><b>连续扫描</b></td><td>Continuous=ON / Scan=ON</td><td>永动扫描多通道 + <b>DMA 循环模式</b>（第 07 章 7B 黄金搭档）</td></tr>
+          </tbody>
+        </table>
+        <div class="note-box">
+          <b>关键公式与概念</b>：转换时间 <code>T_CONV = 采样时间 + 12.5 个 ADC 周期</code>（<code>12MHz</code> 下选 <code>55.5 Cycles</code> → <code>68 / 12MHz ≈ 5.67 μs</code>）；日常选 <b>右对齐</b>（直接读 <code>0~4095</code>）；<b>TRGO</b> 可用定时器硬件定时触发采样；<b>模拟看门狗（AWD）</b> 可在电压超上下限时直接触发中断。
+        </div>
+
+        <div class="sub-heading">模块 6B：ADC1 原生多通道软件切换（无 DMA 也能采多路，江科大 [7-2]）</div>
+        <div class="part-box part-cb">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">⚡ 功能函数区</span>
+              <span class="part-slot">USER CODE BEGIN 4</span>
+              <span class="part-desc">每次调用动态切换 ADC 通道并完成一次轮询采集</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/**
+ * @brief  切换通道并读取一次 12 位 ADC 原始值（无需开启 Scan / DMA）
+ * @param  channel : 如 ADC_CHANNEL_0 / ADC_CHANNEL_1 / ADC_CHANNEL_2 / ADC_CHANNEL_3
+ */
+uint16_t ADC1_ReadChannel(uint32_t channel)
+{
+    ADC_ChannelConfTypeDef sConfig = {0};
+    sConfig.Channel      = channel;
+    sConfig.Rank         = ADC_REGULAR_RANK_1;
+    sConfig.SamplingTime = ADC_SAMPLETIME_55CYCLES_5;
+    HAL_ADC_ConfigChannel(&amp;hadc1, &amp;sConfig);          // 1. 动态切换通道
+
+    HAL_ADC_Start(&amp;hadc1);                            // 2. 启动转换
+    if (HAL_ADC_PollForConversion(&amp;hadc1, 10) == HAL_OK)
+    {
+        return (uint16_t)HAL_ADC_GetValue(&amp;hadc1);    // 3. 读取 0~4095
+    }
+    return 0;
+}</code></pre>
+        </div>
+
+        <div class="part-box part-loop">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🔄 主循环区</span>
+              <span class="part-slot">USER CODE BEGIN WHILE</span>
+              <span class="part-desc">轮流采集 4 路模拟量存入数组</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>uint16_t adVal[4];
+adVal[0] = ADC1_ReadChannel(ADC_CHANNEL_0); // PA0
+adVal[1] = ADC1_ReadChannel(ADC_CHANNEL_1); // PA1
+adVal[2] = ADC1_ReadChannel(ADC_CHANNEL_2); // PA2
+adVal[3] = ADC1_ReadChannel(ADC_CHANNEL_3); // PA3</code></pre>
+        </div>
       </section>
 
       <!-- 07 DMA -->
-      <section id="sec-07" class="section-card" data-keywords="dma receivetoidle idle 空闲中断 串口不定长 不定长接收 adc 循环模式 circular cndtr dma_it_ht uart_dma adc_dma">
+      <section id="sec-07" class="section-card" data-keywords="dma receivetoidle idle 空闲中断 串口不定长 不定长接收 adc 循环模式 circular cndtr dma_it_ht uart_dma adc_dma m2m memtomem 存储器映像 flash sram 通道映射 宽度对齐 仲裁 8-1 8-2">
         <div class="sec-header">
           <h2 class="sec-title">🚚 07. DMA 直接内存访问：串口不定长收发 &amp; ADC 循环采集（分块版）</h2>
           <span class="tag">DMA1 7通道 · 零打扰 CPU</span>
@@ -1105,6 +1666,87 @@ HAL_ADC_Start_DMA(&amp;hadc1, (uint32_t *)adcDmaBuf, ADC_CH_NUM);</code></pre>
 float v1 = (adcDmaBuf[1] * 3.3f) / 4095.0f;
 float v2 = (adcDmaBuf[2] * 3.3f) / 4095.0f;</code></pre>
         </div>
+
+        <div class="sub-heading">🧠 DMA1 底层核心速查（江科大 [8-1] 补全）</div>
+        <div class="grid-2">
+          <div class="mini-card"><b>1. 存储器映像地址</b><br>Flash 程序/常量（<code>const</code>）：<code>0x0800_0000</code><br>SRAM 运行变量：<code>0x2000_0000</code><br>外设寄存器（<code>DR</code>）：<code>0x4000_0000</code></div>
+          <div class="mini-card"><b>2. DMA1 固定通道焊死映射</b><br><code>CH1</code> = ADC1 ｜ <code>CH4</code> = USART1_TX<br><code>CH5</code> = USART1_RX ｜ <code>CH6/CH7</code> = USART2_RX/TX</div>
+          <div class="mini-card"><b>3. 源/目标宽度不一致规则</b><br>小转大（Byte→HalfWord）：高位 <b>补 0</b><br>大转小（HalfWord→Byte）：<b>截断丢弃高位</b></div>
+          <div class="mini-card"><b>4. 通道仲裁优先级</b><br>先比软件等级（VeryHigh &gt; High &gt; Med &gt; Low）；同等级则<b>通道号越小优先级越高</b>。</div>
+        </div>
+
+        <div class="sub-heading">📦 7C. DMA 存储器到存储器（M2M）数组高速转运（江科大 [8-2]）</div>
+        <div class="note-box warn">
+          <b>CubeMX 配置：</b><code>System Core → DMA → MEMTOMEM → Add</code>（如 <code>DMA1_Channel1</code>）：<b>M2M 模式只能选 <code>Normal</code>，严禁选 <code>Circular</code>！</b>两侧均勾选 <code>Increment Address</code>（源/目标地址都自增），数据宽度 <code>Byte</code>。
+        </div>
+
+        <div class="part-box part-pv">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">📦 全局变量区</span>
+              <span class="part-slot">USER CODE BEGIN PV</span>
+              <span class="part-desc">源数组放 Flash（const）或 SRAM，目标数组必放 SRAM</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>const uint8_t dmaSrc[4] = {0x11, 0x22, 0x33, 0x44}; // const 存在 Flash (0x0800_xxxx)
+uint8_t       dmaDst[4] = {0};                      // 目标存在 SRAM (0x2000_xxxx)</code></pre>
+        </div>
+
+        <div class="part-box part-init">
+          <div class="part-bar">
+            <div class="part-meta">
+              <span class="part-badge">🚀 主函数初始化区</span>
+              <span class="part-slot">USER CODE BEGIN 2</span>
+              <span class="part-desc">启动 1 次 M2M 搬运并轮询等待完成（句柄名以 CubeMX 生成为准）</span>
+            </div>
+            <button class="copy-btn">📋 复制本块</button>
+          </div>
+          <pre><code>/* 启动 M2M DMA 搬运：Flash -&gt; SRAM（不占 CPU 逐字节循环） */
+HAL_DMA_Start(&amp;hdma_memtomem_dma1_channel1,
+              (uint32_t)dmaSrc,
+              (uint32_t)dmaDst,
+              4U);
+HAL_DMA_PollForTransfer(&amp;hdma_memtomem_dma1_channel1, HAL_DMA_FULL_TRANSFER, 100U);
+/* 完成后 dmaDst 即为 {0x11, 0x22, 0x33, 0x44}；可重复再次调 Start 开启下一轮 */</code></pre>
+        </div>
+      </section>
+
+      <!-- 08 TOOLS & MISC -->
+      <section id="sec-tools" class="section-card" data-keywords="boot0 boot1 isp 串口下载 flymcu cubeprogrammer stlink utility 救砖 afio 重映射 remap jtag pa15 pb3 pb4 arpe 影子寄存器 uif 9-6">
+        <div class="sec-header">
+          <h2 class="sec-title">🛠️ 08. BOOT0 串口下载（ISP）、救砖工具 &amp; AFIO/TIM 隐藏机制</h2>
+          <span class="tag">对应江科大 [9-6] + [6-1]/[6-3] 零散考点</span>
+        </div>
+
+        <div class="sub-heading">🔌 BOOT0 / BOOT1 三种启动模式（无 ST-Link 串口下载原理）</div>
+        <table>
+          <thead>
+            <tr><th>BOOT0</th><th>BOOT1</th><th>启动区域</th><th>典型用途</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b><code>0</code></b></td><td><code>×</code>（任意）</td><td>主 Flash（<code>0x0800_0000</code>）</td><td><b>正常运行程序</b>（日常跳线帽位置）</td></tr>
+            <tr><td><b><code>1</code></b></td><td><b><code>0</code></b></td><td>系统存储器（ST 内置 BootLoader）</td><td><b>ISP 串口下载</b>（通过 USB 转 TTL 接 <code>PA9/PA10</code>，用 FlyMcu 或 CubeProgrammer 烧录）</td></tr>
+            <tr><td><b><code>1</code></b></td><td><b><code>1</code></b></td><td>内置 SRAM（<code>0x2000_0000</code>）</td><td>极少用，仅作高级 RAM 调试</td></tr>
+          </tbody>
+        </table>
+
+        <div class="grid-2">
+          <div class="mini-card">
+            <b>🧰 STM32CubeProgrammer（救砖神器）</b><br>
+            旧版 ST-Link Utility 的官方替代品：可直连 ST-Link 或 UART ISP，支持<b>查看 Flash 内存</b>、<b>整片擦除（Full Chip Erase）</b>、<b>解除读写保护（Option Bytes → RDP = AA）救砖</b>，以及直接烧录 <code>.hex / .bin</code>。
+          </div>
+          <div class="mini-card">
+            <b>🔀 AFIO 引脚重映射 &amp; 释放 JTAG</b><br>
+            默认引脚冲突时可在 CubeMX 点击对应外设引脚按住 <code>Ctrl</code> 拖到重映射脚；选 <code>SYS → Debug → Serial Wire</code> 会自动生成 <code>__HAL_AFIO_REMAP_SWJ_NOJTAG()</code>，解除 JTAG 从而释放 <b><code>PA15 / PB3 / PB4</code></b> 当普通 GPIO 用！
+          </div>
+        </div>
+
+        <div class="note-box" style="margin-bottom:0;">
+          <b>TIM 隐藏机制速记（[6-1] / [6-3] 考点）</b>：<br>
+          • <b>影子寄存器（<code>ARPE</code> 预装载）</b>：开启 <code>Auto-Reload Preload</code> 后，运行时改 <code>ARR</code> 会在<b>下一次更新事件</b>才生效，防波形中途错乱；关闭则立刻生效。<br>
+          • <b>清 <code>UIF</code> 标志</b>：<code>HAL_TIM_Base_Init()</code> 内部会软件触发一次更新事件导致 <code>UIF=1</code>，在 <code>HAL_TIM_Base_Start_IT()</code> 之前加 <code>__HAL_TIM_CLEAR_FLAG(&amp;htim2, TIM_FLAG_UPDATE);</code> 可防上电瞬间误进第 1 次中断。
+        </div>
       </section>
 
       <!-- COMBO -->
@@ -1217,14 +1859,21 @@ if (now - tickPrint >= 500)
           <tbody>
             <tr><td><b>GPIO</b></td><td><code>HAL_GPIO_WritePin / TogglePin / ReadPin</code></td><td><code>WHILE</code> / <code>BEGIN 2</code>：写高低电平 / 翻转 / 读按键</td></tr>
             <tr><td><b>SysTick</b></td><td><code>HAL_GetTick()</code></td><td><code>WHILE</code>：非阻塞定时核心，严禁在中断里调 <code>HAL_Delay</code></td></tr>
-            <tr><td><b>EXTI</b></td><td><code>HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)</code></td><td><code>BEGIN 4</code>：外部中断回调，判断引脚 + 置 <code>volatile</code> 标志位</td></tr>
-            <tr><td><b>TIM 中断</b></td><td><code>HAL_TIM_Base_Start_IT(&amp;htim2)</code><br><code>HAL_TIM_PeriodElapsedCallback(htim)</code></td><td><code>BEGIN 2</code> 启动 / <code>BEGIN 4</code> 回调（必判 <code>htim-&gt;Instance</code>）</td></tr>
-            <tr><td><b>TIM PWM</b></td><td><code>HAL_TIM_PWM_Start(&amp;htim2, TIM_CHANNEL_1)</code><br><code>__HAL_TIM_SET_COMPARE(&amp;htim2, CH, ccr)</code></td><td><code>BEGIN 2</code> 启动 / <code>WHILE</code> 动态改占空比</td></tr>
-            <tr><td><b>USART</b></td><td><code>HAL_UART_Transmit</code> / <code>HAL_UART_Receive_IT</code><br><code>HAL_UART_RxCpltCallback(huart)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 回调（<b>末尾必重调 Receive_IT！</b>）</td></tr>
-            <tr><td><b>ADC</b></td><td><code>HAL_ADCEx_Calibration_Start(&amp;hadc1)</code><br><code>HAL_ADC_Start / PollForConversion / GetValue</code></td><td><code>BEGIN 2</code> 自校准 / <code>BEGIN 4</code> 封装读取 <code>0~4095</code></td></tr>
-            <tr><td><b>DMA</b></td><td><code>HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, buf, len)</code><br><code>__HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT)</code><br><code>HAL_ADC_Start_DMA(&amp;hadc1, (uint32_t *)buf, n)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 回调 <code>HAL_UARTEx_RxEventCallback</code>（<b>禁放局部栈 + 必关 HT！</b>）</td></tr>
+            <tr><td><b>OLED 调试屏</b><br><span style="color:var(--muted);font-size:12px;">[4-1][4-2]</span></td><td><code>OLED_Debug_Init()</code> / <code>InitPins(...)</code><br><code>OLED_Debug_ShowNum / SignedNum / HexNum / BinNum / Float</code><br><code>OLED_Debug_Printf(row, col, fmt, ...)</code></td><td><code>BEGIN 2</code> 初始化 / <code>WHILE</code> 刷新（<b>免 CubeMX</b>，配合 <code>#if __has_include</code> 删模块零报错）</td></tr>
+            <tr><td><b>EXTI / NVIC</b><br><span style="color:var(--muted);font-size:12px;">[5-1][5-2]</span></td><td><code>HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)</code><br><code>HAL_NVIC_SetPriorityGrouping(...)</code></td><td><code>BEGIN 4</code>：AFIO 同号互斥；<code>EXTI9_5 / EXTI15_10</code> 拼车共用优先级；EC11 读另一相判向</td></tr>
+            <tr><td><b>TIM 中断 / ETR</b><br><span style="color:var(--muted);font-size:12px;">[6-1][6-2]</span></td><td><code>__HAL_TIM_CLEAR_FLAG(&amp;htim2, TIM_FLAG_UPDATE)</code><br><code>HAL_TIM_Base_Start_IT(&amp;htim2)</code><br><code>__HAL_TIM_GET_COUNTER(&amp;htim2)</code></td><td><code>BEGIN 2</code> 清 <code>UIF</code> 防首拍误进 / <code>ETR2</code> 外部时钟硬件计次直接读 <code>CNT</code></td></tr>
+            <tr><td><b>TIM PWM / 舵机</b><br><span style="color:var(--muted);font-size:12px;">[6-3][6-4]</span></td><td><code>HAL_TIM_PWM_Start(&amp;htim2, TIM_CHANNEL_1)</code><br><code>__HAL_TIM_SET_COMPARE(&amp;htim2, CH, ccr)</code><br><code>__HAL_TIM_GET_AUTORELOAD(&amp;htim2)</code></td><td><code>BEGIN 2</code> 启动 / <code>WHILE</code> 改占空比；SG90 舵机 <code>50Hz</code>（<code>PSC=71, ARR=19999, CCR 500~2500</code>）</td></tr>
+            <tr><td><b>TIM 输入捕获</b><br><span style="color:var(--muted);font-size:12px;">[6-5][6-6]</span></td><td><code>HAL_TIM_IC_Start(&amp;htim3, TIM_CHANNEL_1/2)</code><br><code>HAL_TIM_ReadCapturedValue(&amp;htim3, CH)</code></td><td><code>BEGIN 2</code> 启动双通道 / <code>BEGIN 4</code> 算频率与占空比（<code>Slave Mode = Reset</code>）</td></tr>
+            <tr><td><b>TIM 编码器</b><br><span style="color:var(--muted);font-size:12px;">[6-7][6-8]</span></td><td><code>HAL_TIM_Encoder_Start(&amp;htim3, TIM_CHANNEL_ALL)</code><br><code>(int16_t)__HAL_TIM_GET_COUNTER(&amp;htim3)</code><br><code>__HAL_TIM_SET_COUNTER(&amp;htim3, 0)</code></td><td><code>BEGIN 2</code> 启动四倍频 / 定时中断强转 <code>int16_t</code> 读增量并清零</td></tr>
+            <tr><td><b>USART / 数据包</b><br><span style="color:var(--muted);font-size:12px;">[9-1]~[9-5]</span></td><td><code>HAL_UART_Transmit</code> / <code>HAL_UART_Receive_IT</code><br><code>HAL_UART_RxCpltCallback(huart)</code></td><td><code>BEGIN 2</code> 首启 / <code>BEGIN 4</code> 状态机拆 HEX(<code>FF..FE</code>) 或文本(<code>@..\r\n</code>)（<b>末尾必重调!</b>）</td></tr>
+            <tr><td><b>ADC 单/多通道</b><br><span style="color:var(--muted);font-size:12px;">[7-1][7-2]</span></td><td><code>HAL_ADCEx_Calibration_Start(&amp;hadc1)</code><br><code>HAL_ADC_ConfigChannel(&amp;hadc1, &amp;sConfig)</code><br><code>HAL_ADC_Start / PollForConversion / GetValue</code></td><td><code>BEGIN 2</code> 自校准 / <code>BEGIN 4</code> 动态切通道软件轮询多路（<code>0~4095</code>）</td></tr>
+            <tr><td><b>DMA 收发/循环/M2M</b><br><span style="color:var(--muted);font-size:12px;">[8-1][8-2]</span></td><td><code>HAL_UARTEx_ReceiveToIdle_DMA(&amp;huart1, buf, len)</code><br><code>__HAL_DMA_DISABLE_IT(huart1.hdmarx, DMA_IT_HT)</code><br><code>HAL_ADC_Start_DMA(&amp;hadc1, (uint32_t *)buf, n)</code><br><code>HAL_DMA_Start(&amp;hdma_memtomem, src, dst, len)</code></td><td><code>BEGIN 2</code> 首启（<b>禁放局部栈 + 必关 HT!</b>）/ M2M 只能 <code>Normal</code> 模式</td></tr>
+            <tr><td><b>BOOT0 / 救砖</b><br><span style="color:var(--muted);font-size:12px;">[9-6]</span></td><td><code>BOOT0=0</code> 主 Flash / <code>BOOT0=1, BOOT1=0</code> ISP<br><code>__HAL_AFIO_REMAP_SWJ_NOJTAG()</code></td><td>串口 ISP（<code>PA9/PA10</code>）与 CubeProgrammer 擦除救砖；<code>Serial Wire</code> 释放 <code>PA15/PB3/PB4</code></td></tr>
           </tbody>
         </table>
+        <div class="note-box" style="margin-bottom:0;">
+          <b>范围说明</b>：本离线手册 v3 已完整覆盖江科大 STM32 入门教程 <b>P1 <code>[1-1]</code> ~ P30 <code>[9-6]</code></b> 全部核心内容；<b>严格不含 <code>[10-1] I2C通信协议</code> 及之后章节</b>（手册中的 <code>oled_debug</code> 仅按第 4 章黑盒调试屏使用）。
+        </div>
       </section>
     </main>
   </div>
